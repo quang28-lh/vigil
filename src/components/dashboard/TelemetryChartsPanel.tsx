@@ -17,7 +17,7 @@ import { ProvenanceBadge } from '../common/ProvenanceBadge';
 interface TelemetryChartsPanelProps {
   telemetryHistory: TelemetryPoint[];
   thresholds: PrototypeThresholds;
-  baselineEar: number | null;
+  earLimit: number;
 }
 
 interface ChartTooltipProps {
@@ -69,7 +69,7 @@ const SynchronizedTooltip: React.FC<ChartTooltipProps> = ({ active, payload, lab
  * - Memoized to avoid redundant re-renders.
  */
 export const TelemetryChartsPanel: React.FC<TelemetryChartsPanelProps> = React.memo(
-  ({ telemetryHistory, thresholds, baselineEar }) => {
+  ({ telemetryHistory, thresholds, earLimit }) => {
     const validPointsCount = useMemo(
       () => telemetryHistory.filter((p) => !p.isGap && p.ear !== null).length,
       [telemetryHistory],
@@ -109,9 +109,6 @@ export const TelemetryChartsPanel: React.FC<TelemetryChartsPanelProps> = React.m
       return spans;
     }, [telemetryHistory]);
 
-    const earLimit = baselineEar
-      ? Number((baselineEar * thresholds.earClosureRatioOfBaseline).toFixed(3))
-      : thresholds.earAbsoluteFallback;
 
     const charts = [
       {

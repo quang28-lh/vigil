@@ -5,7 +5,7 @@ import type {
   BiometricSample,
   PrototypeThresholds,
 } from '../types/vigil';
-import { DEFAULT_PROTOTYPE_THRESHOLDS } from './cvMetrics';
+import { DEFAULT_PROTOTYPE_THRESHOLDS, resolveEarLimit } from './cvMetrics';
 
 /**
  * VIGIL Smart Alert State Machine (4 states: GREEN, YELLOW, RED, GRAY)
@@ -118,9 +118,7 @@ export class FatigueAlertStateMachine {
     }
 
     // 3. Multi-indicator evaluation (relative to personal baseline when available)
-    const earThreshold = baseline
-      ? Math.max(0.15, baseline.alertEar * this.thresholds.earClosureRatioOfBaseline)
-      : this.thresholds.earAbsoluteFallback;
+    const earThreshold = resolveEarLimit(baseline, this.thresholds, sample.provenance);
     const pitchBaseline = baseline?.neutralPitch ?? 0;
     const relativePitchDrop = sample.headPose.pitch - pitchBaseline;
 

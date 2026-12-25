@@ -8,6 +8,7 @@ import {
   Sliders,
   Trash2,
 } from 'lucide-react';
+import { resolveEarLimit } from '../engine/cvMetrics';
 import { useVigil } from '../store/VigilContext';
 import { useVigilClock } from '../store/ClockContext';
 import { WebcamMonitorCard } from '../components/common/WebcamMonitorCard';
@@ -47,9 +48,11 @@ export const MonitoringPage: React.FC = () => {
   );
 
   // Active mode-isolated baseline threshold
-  const earLimitNum = baseline
-    ? baseline.alertEar * settings.thresholds.earClosureRatioOfBaseline
-    : settings.thresholds.earAbsoluteFallback;
+  const earLimitNum = resolveEarLimit(
+    baseline,
+    settings.thresholds,
+    operationMode === 'LIVE' ? 'LIVE_PROTOTYPE' : 'DEMO',
+  );
   const earThresholdActive = earLimitNum.toFixed(3);
 
   const hasValidSample = Boolean(

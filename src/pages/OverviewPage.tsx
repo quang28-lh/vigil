@@ -13,6 +13,7 @@ import { Disclosure } from '../components/common/Disclosure';
 import { TelemetryChartsPanel } from '../components/dashboard/TelemetryChartsPanel';
 import { EventLogTable } from '../components/dashboard/EventLogTable';
 import type { HandoverStage } from '../types/vigil';
+import { resolveEarLimit } from '../engine/cvMetrics';
 import { getOperationalGuidance } from '../engine/operationalGuidance';
 
 const HANDOVER_STAGE_LABELS: Record<HandoverStage, string> = {
@@ -218,7 +219,13 @@ export const OverviewPage: React.FC = () => {
       <TelemetryChartsPanel
         telemetryHistory={telemetryHistory}
         thresholds={settings.thresholds}
-        baselineEar={baseline?.alertEar ?? null}
+        earLimit={Number(
+          resolveEarLimit(
+            baseline,
+            settings.thresholds,
+            operationMode === 'LIVE' ? 'LIVE_PROTOTYPE' : 'DEMO',
+          ).toFixed(3),
+        )}
       />
 
       {/* 5. Event log */}

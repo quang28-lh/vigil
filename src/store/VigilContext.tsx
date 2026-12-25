@@ -150,6 +150,8 @@ interface VigilContextValue {
   liveBaseline: BaselineProfile | null;
   demoBaseline: BaselineProfile | null;
   isCalibrating: boolean;
+  /** The last LIVE calibration ended without enough usable open-eye frames */
+  calibrationFailed: boolean;
   calibrationProgress: number;
   startCalibration: () => void;
   cancelCalibration: () => void;
@@ -680,6 +682,7 @@ export const VigilProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   // Baseline calibration
   const [isCalibrating, setIsCalibrating] = useState<boolean>(false);
+  const [calibrationFailed, setCalibrationFailed] = useState<boolean>(false);
   const [calibrationProgress, setCalibrationProgress] = useState<number>(0);
   const calibrationSamplesRef = useRef<BiometricSample[]>([]);
   const demoCalibrationTimerRef = useRef<number | null>(null);
@@ -734,7 +737,7 @@ export const VigilProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const sessionRecoveryNotice = sessionRecovery.warning ??
     (sessionRecovery.needsReview && (activeHandover || activeRedIncident || isResting)
-      ? 'Đã khôi phục phiên chưa kết thúc. Phiếu bàn giao và cảnh báo chưa xử lý được giữ lại. Nguồn giám sát không tự khởi động sau khi tải lại; hãy tiếp tục xử lý phiếu hoặc chủ động chọn nguồn giám sát.'
+      ? 'Đã khôi phục phiên trước. Còn cảnh báo hoặc phiếu bàn giao chưa xử lý.'
       : null);
 
   useEffect(() => {
@@ -1596,6 +1599,7 @@ export const VigilProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               ear,
               baseline: liveBaseline,
               thresholds: settings.thresholds,
+              provenance: 'LIVE_PROTOTYPE',
             })
           : { eyeClosureDurationSec: 0, blinkRatePerMin: 0, perclos: 0 };
 
@@ -1628,6 +1632,8 @@ export const VigilProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           const prof = computeBaselineFromSamples(calibrationSamplesRef.current);
           if (prof && prof.provenance === 'LIVE_PROTOTYPE') {
             setLiveBaseline(prof);
+            // Closure time and PERCLOS so far were judged with the old limit
+            liveTrackerRef.current.reset();
             addLog({
               category: 'CALIBRATION',
               level: 'INFO',
@@ -1635,6 +1641,8 @@ export const VigilProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               detail: `EAR tỉnh táo tham chiếu: ${prof.alertEar.toFixed(3)} | Góc đầu trung tính: ${prof.neutralPitch}° (${prof.sampleCount} khung hình).`,
               provenance: 'LIVE_PROTOTYPE',
             });
+          } else {
+            setCalibrationFailed(true);
           }
           setIsCalibrating(false);
           calibrationSamplesRef.current = [];
@@ -1907,6 +1915,7 @@ export const VigilProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
     calibrationSamplesRef.current = [];
     setCalibrationProgress(0);
+    setCalibrationFailed(false);
     setIsCalibrating(true);
 
     if (operationMode === 'DEMO') {
@@ -2923,6 +2932,7 @@ export const VigilProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       liveBaseline,
       demoBaseline,
       isCalibrating,
+      calibrationFailed,
       calibrationProgress,
       startCalibration,
       cancelCalibration,
@@ -3067,6 +3077,7 @@ export const VigilProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       incidentHistory,
       initiateHandover,
       isCalibrating,
+      calibrationFailed,
       isResting,
       liveBaseline,
       mediaPipeStatus,

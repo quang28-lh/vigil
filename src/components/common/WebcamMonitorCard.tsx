@@ -38,6 +38,11 @@ export const WebcamMonitorCard: React.FC<WebcamMonitorCardProps> = ({ compact = 
     settings,
     updateSettings,
     demoScenario,
+    liveBaseline,
+    isCalibrating,
+    calibrationProgress,
+    calibrationFailed,
+    startCalibration,
   } = useVigil();
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -236,6 +241,35 @@ export const WebcamMonitorCard: React.FC<WebcamMonitorCardProps> = ({ compact = 
           )}
         </div>
       </div>
+
+      {/* Without a personal baseline the eye limit is only a rough guess: ask for it up front */}
+      {operationMode === 'LIVE' && cameraStatus === 'ACTIVE' && !liveBaseline && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-4 py-3"
+        >
+          <p className="min-w-0 flex-1 basis-56 text-sm">
+            <strong>
+              {isCalibrating
+                ? `Đang đo mắt ${calibrationProgress}%`
+                : calibrationFailed
+                  ? 'Chưa đo được mắt bạn'
+                  : 'Chưa đo mắt bạn, dễ báo sai'}
+            </strong>
+            <br />
+            <span className="text-[var(--vigil-text-muted)]">
+              {calibrationFailed && !isCalibrating
+                ? 'Bật thêm đèn, ngồi gần hơn rồi thử lại.'
+                : 'Nhìn thẳng, mở mắt bình thường vài giây.'}
+            </span>
+          </p>
+          {!isCalibrating && (
+            <button type="button" onClick={startCalibration} className="vigil-btn-primary">
+              Đo mắt của tôi
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Stable 16:9 viewport */}
       <div

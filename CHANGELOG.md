@@ -2,6 +2,13 @@
 
 Tất cả các mốc phát triển quan trọng của **VIGIL – Trạm trực thông minh hỗ trợ chống ngủ gật (HUST ED3280 – Nhóm 07)**.
 
+## v4.1.1 – 25/12/2026: Sửa báo RED nhầm khi đang tỉnh
+
+- Khi dùng camera thật mà chưa hiệu chỉnh, ngưỡng chung EAR 0,21 khiến người có mắt mở tự nhiên khoảng 0,19 bị tính là nhắm mắt. Nay chỉ mắt khép rõ (EAR dưới 0,15) mới được tính cho đến khi có số đo riêng. Đổi lại, trước khi đo mắt, hệ thống có thể bỏ sót lúc mắt chỉ khép hờ, nên khung camera nhắc đo ngay.
+- Sau khi đo xong, thời gian nhắm mắt và PERCLOS tính theo ngưỡng cũ được xóa. Đo không thành công thì báo rõ.
+- Mọi trang đều cho biết vì sao còi kêu, kèm nút dừng còi. Nút đóng RED chỉ có khi chỉ báo đã về GREEN.
+- Không đổi: RED chưa xử lý không tự mất, ACK khác Đóng, DEMO vẫn dùng ngưỡng 0,21.
+
 ## v4.1.0 – 25/12/2026: Bớt chữ, dễ dùng hơn
 
 **Giao diện**

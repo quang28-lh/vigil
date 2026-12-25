@@ -52,6 +52,28 @@ export const DEFAULT_PROTOTYPE_THRESHOLDS: PrototypeThresholds = {
   yellowCooldownMs: 20000,
 };
 
+/** Lowest EAR limit in use: at or below this the eyelids are clearly closed, whatever the eye shape. */
+export const CLEARLY_CLOSED_EAR = 0.15;
+
+/**
+ * EAR limit below which the eyes count as closed.
+ * A real person who has not been calibrated may have a naturally low EAR with open eyes
+ * (0.19 is common), so the generic fallback would read as "eyes shut" and raise a false RED.
+ * Until there is a personal baseline, only a clearly closed eye counts for LIVE samples.
+ */
+export function resolveEarLimit(
+  baseline: BaselineProfile | null,
+  thresholds: PrototypeThresholds,
+  provenance?: BiometricSample['provenance'],
+): number {
+  if (baseline) {
+    return Math.max(CLEARLY_CLOSED_EAR, baseline.alertEar * thresholds.earClosureRatioOfBaseline);
+  }
+  return provenance === 'LIVE_PROTOTYPE'
+    ? Math.min(CLEARLY_CLOSED_EAR, thresholds.earAbsoluteFallback)
+    : thresholds.earAbsoluteFallback;
+}
+
 export function euclideanDistance(a: Point2D, b: Point2D): number {
   const dx = a.x - b.x;
   const dy = a.y - b.y;
@@ -236,15 +258,14 @@ export class LiveBiometricTracker {
     ear: number;
     baseline: BaselineProfile | null;
     thresholds: PrototypeThresholds;
+    provenance?: BiometricSample['provenance'];
   }): {
     eyeClosureDurationSec: number;
     blinkRatePerMin: number;
     perclos: number;
   } {
-    const { now, ear, baseline, thresholds } = params;
-    const earLimit = baseline
-      ? Math.max(0.15, baseline.alertEar * thresholds.earClosureRatioOfBaseline)
-      : thresholds.earAbsoluteFallback;
+    const { now, ear, baseline, thresholds, provenance } = params;
+    const earLimit = resolveEarLimit(baseline, thresholds, provenance);
 
     const isClosed = ear > 0 && ear < earLimit;
 

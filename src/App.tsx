@@ -3,6 +3,7 @@ import { MotionConfig, motion } from 'framer-motion';
 import { VigilProvider, useVigil } from './store/VigilContext';
 import { ExperienceProvider } from './store/ExperienceContext';
 import { CommandPalette } from './components/common/CommandPalette';
+import { AlarmReasonBar } from './components/common/AlarmReasonBar';
 import { ReactionTest } from './components/common/ReactionTest';
 import { MobileTabBar } from './components/layout/MobileTabBar';
 import { Sidebar } from './components/layout/Sidebar';
@@ -158,6 +159,7 @@ const AppShell: React.FC = () => {
         <main className="flex-1 px-4 py-5 max-md:pb-24 lg:px-6">
           <div className="mx-auto max-w-[1680px]">
             {sessionRecoveryNotice && <div role="status" className="vigil-card mb-4 border-amber-500/60 p-4 text-sm leading-relaxed">{sessionRecoveryNotice}</div>}
+            <AlarmReasonBar />
             <ActivePageRenderer />
           </div>
         </main>
