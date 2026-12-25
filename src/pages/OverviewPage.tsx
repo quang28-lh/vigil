@@ -1,18 +1,15 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   AlertTriangle,
   ArrowLeftRight,
-  ChevronDown,
-  ChevronUp,
   ClipboardCheck,
-  ShieldCheck,
 } from 'lucide-react';
 import { useVigil } from '../store/VigilContext';
 import { WebcamMonitorCard } from '../components/common/WebcamMonitorCard';
 import { StatusActionBanner } from '../components/dashboard/StatusActionBanner';
 import { ShiftClockPanel } from '../components/dashboard/ShiftClockPanel';
 import { ShiftStrip } from '../components/dashboard/ShiftStrip';
-import { SummaryCardsGrid } from '../components/dashboard/SummaryCardsGrid';
+import { Disclosure } from '../components/common/Disclosure';
 import { TelemetryChartsPanel } from '../components/dashboard/TelemetryChartsPanel';
 import { EventLogTable } from '../components/dashboard/EventLogTable';
 import type { HandoverStage } from '../types/vigil';
@@ -22,12 +19,12 @@ const HANDOVER_STAGE_LABELS: Record<HandoverStage, string> = {
   IDLE: 'Chưa mở yêu cầu',
   RISK_DETECTED: 'Bước 1/7 · Phát hiện nguy cơ',
   SUPPORT_REQUESTED: 'Bước 2/7 · Yêu cầu hỗ trợ',
-  AWAITING_PEER: 'Bước 3/7 · Đang chờ đồng nghiệp xác nhận',
-  CHECKLIST_IN_PROGRESS: 'Bước 4/7 · Đang kiểm tra danh sách 4 hạng mục',
-  HANDOVER_COMPLETED: 'Bước 5/7 · Đã bàn giao vị trí — đủ điều kiện nghỉ',
-  RESTING: 'Bước 6/7 · Đang nghỉ ngơi phục hồi',
-  READINESS_CHECK: 'Bước 7/7 · Đánh giá lại trước khi quay lại ca',
-  NEEDS_MORE_REST: 'Nhánh nghỉ thêm · Chưa đủ tỉnh táo quay lại ca',
+  AWAITING_PEER: 'Bước 3/7 · Chờ đồng nghiệp xác nhận',
+  CHECKLIST_IN_PROGRESS: 'Bước 4/7 · Kiểm tra 4 hạng mục',
+  HANDOVER_COMPLETED: 'Bước 5/7 · Đã bàn giao, được nghỉ',
+  RESTING: 'Bước 6/7 · Đang nghỉ',
+  READINESS_CHECK: 'Bước 7/7 · Đánh giá lại',
+  NEEDS_MORE_REST: 'Nghỉ thêm · Chưa đủ tỉnh táo',
   ESCALATED_TO_SUPERVISOR: 'Đã báo điều hành phân ca / thay người',
   CANCELLED: 'Đã hủy có lý do',
 };
@@ -46,9 +43,12 @@ export const OverviewPage: React.FC = () => {
     eventLogs,
     setActivePage,
     presentationMode,
+    operationMode,
+    cameraStatus,
+    sessionAlertCount,
+    supportRequestCount,
   } = useVigil();
 
-  const [techExpanded, setTechExpanded] = useState(false);
   const guidance = getOperationalGuidance(alertEvaluation, activeRedIncident, selfReportedFatigue);
 
   const hasValidSample = Boolean(
@@ -64,6 +64,37 @@ export const OverviewPage: React.FC = () => {
       ].filter(Boolean).length
     : 0;
 
+  const cameraLabel =
+    operationMode === 'DEMO'
+      ? hasValidSample
+        ? 'Mô phỏng · Tốt'
+        : 'Mô phỏng · Thiếu dữ liệu'
+      : cameraStatus === 'ACTIVE'
+        ? hasValidSample
+          ? 'Đang nhận hình · Tốt'
+          : 'Đang nhận hình · Kém'
+        : cameraStatus === 'REQUESTING'
+          ? 'Đang xin quyền'
+          : cameraStatus === 'INITIALIZING'
+            ? 'Đang khởi tạo'
+            : cameraStatus === 'DENIED'
+              ? 'Bị từ chối quyền'
+              : cameraStatus === 'ERROR'
+                ? 'Lỗi khởi tạo'
+                : 'Đang tắt';
+
+  const measure = (value: (sample: NonNullable<typeof currentSample>) => string) =>
+    hasValidSample && currentSample ? value(currentSample) : 'Chưa đo';
+
+  const technicalRows: [string, string][] = [
+    ['EAR (mở mắt)', measure((v) => v.ear.toFixed(3))],
+    ['MAR (mở miệng)', measure((v) => v.mar.toFixed(3))],
+    ['PERCLOS', measure((v) => `${v.perclos.toFixed(1)}%`)],
+    ['Chớp mắt', measure((v) => `${v.blinkRatePerMin.toFixed(1)}/phút`)],
+    ['Góc cúi đầu', measure((v) => `${v.headPose.pitch.toFixed(1)}°`)],
+    ['Bám điểm mặt', measure((v) => `${Math.round(v.trackingConfidence * 100)}%`)],
+  ];
+
   return (
     <div className="space-y-5">
       {/* 1. What is happening now + what to do, beside the shift clocks */}
@@ -75,22 +106,23 @@ export const OverviewPage: React.FC = () => {
       {/* 2. How the shift has gone so far */}
       <ShiftStrip />
 
-      {/* 3. Main Monitoring Area: 7-col Camera + 5-col Operational Guidance */}
+      {/* 3. Camera and next step */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <div className="lg:col-span-7">
           <WebcamMonitorCard />
         </div>
 
-        {/* Operational Guidance Panel (5 cols) — concise, non-duplicative actions */}
         <aside
           aria-label="Hướng dẫn xử lý và tiến độ hỗ trợ"
           className="vigil-card lg:col-span-5 p-5 flex flex-col justify-between gap-4"
         >
-          <div className="space-y-4">
+          <div className="space-y-5">
             <div>
-              <h2 className="text-base font-bold">Hướng dẫn hành động tiếp theo</h2>
+              <h2 className="text-base font-bold">Việc cần làm</h2>
               <p className="mt-1 text-sm leading-relaxed text-[var(--vigil-text-muted)]">
-                {guidance.recommendedAction}
+                {guidance.level === 'GREEN'
+                  ? 'Nghỉ đúng lịch. Tự báo khi thấy mệt.'
+                  : guidance.recommendedAction}
               </p>
             </div>
 
@@ -100,10 +132,10 @@ export const OverviewPage: React.FC = () => {
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-cyan-800 dark:text-cyan-300">
                     <ClipboardCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    Tiến độ hỗ trợ / bàn giao
+                    Bàn giao
                   </span>
                   <span className="font-mono-tabular text-xs font-semibold text-cyan-700 dark:text-cyan-300">
-                    Checklist {checkedCount}/4
+                    {checkedCount}/4 mục
                   </span>
                 </div>
                 <p className="text-sm font-medium">
@@ -112,7 +144,7 @@ export const OverviewPage: React.FC = () => {
                 <p className="text-sm text-[var(--vigil-text-muted)]">
                   Người tiếp nhận:{' '}
                   <strong className="text-[var(--vigil-text)]">
-                    {activeHandover.peerName || 'Chưa có người tiếp nhận (không tự hoàn thành)'}
+                    {activeHandover.peerName || 'Chưa có'}
                   </strong>
                 </p>
                 <button
@@ -125,22 +157,10 @@ export const OverviewPage: React.FC = () => {
                 </button>
               </div>
             ) : (
-              <div className="rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] p-4 space-y-2.5">
-                <div className="flex items-center gap-2 text-sm font-semibold">
-                  <ShieldCheck
-                    className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400"
-                    aria-hidden="true"
-                  />
-                  <span>Báo cáo chủ quan của người trực</span>
-                </div>
-                <p className="text-sm leading-relaxed text-[var(--vigil-text-muted)]">
-                  Nếu bạn cảm thấy rất buồn ngủ bất kể chỉ báo camera hiện tại (kể cả GREEN hay
-                  GRAY), hãy tự báo ngay để hệ thống ưu tiên hỗ trợ và bàn giao.
-                </p>
+              <div className="space-y-2.5">
                 {selfReportedFatigue?.severity === 'HIGH' ? (
                   <p className="text-sm font-semibold text-red-700 dark:text-red-300">
-                    Đã ghi nhận tự báo rất buồn ngủ — hãy nhấn &ldquo;Yêu cầu bàn giao ngay&rdquo;
-                    ở dải trạng thái phía trên.
+                    Đã ghi nhận tự báo. Hãy bàn giao ngay.
                   </p>
                 ) : (
                   <button
@@ -151,102 +171,57 @@ export const OverviewPage: React.FC = () => {
                         'Tự báo rất buồn ngủ trực tiếp từ trang Tổng quan trạm trực.',
                       )
                     }
-                    className="inline-flex h-9 items-center gap-1.5 rounded-md border border-amber-500/45 bg-amber-500/12 px-3 text-xs font-semibold text-amber-900 dark:text-amber-300 hover:bg-amber-500/20"
+                    className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg border border-amber-500/50 bg-amber-500/12 px-4 text-sm font-semibold text-amber-900 hover:bg-amber-500/20 dark:text-amber-300"
                   >
-                    <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+                    <AlertTriangle className="h-4 w-4" aria-hidden="true" />
                     Tự báo rất buồn ngủ
                   </button>
                 )}
               </div>
             )}
 
-            {/* Collapsible Detailed Technical Parameters (keeps main view uncluttered) */}
-            {!presentationMode && (
-              <div className="rounded-lg border border-[var(--vigil-border)]">
-                <button
-                  type="button"
-                  onClick={() => setTechExpanded((v) => !v)}
-                  aria-expanded={techExpanded}
-                  className="flex w-full items-center justify-between px-3.5 py-2.5 text-sm font-semibold hover:bg-slate-500/5"
-                >
-                  <span>Thông số kỹ thuật chi tiết</span>
-                  {techExpanded ? (
-                    <ChevronUp className="h-4 w-4 text-[var(--vigil-text-muted)]" aria-hidden="true" />
-                  ) : (
-                    <ChevronDown className="h-4 w-4 text-[var(--vigil-text-muted)]" aria-hidden="true" />
-                  )}
-                </button>
-                {techExpanded && (
-                  <div className="border-t border-[var(--vigil-border)] px-3.5 py-3 space-y-2.5 text-xs">
-                    <div className="grid grid-cols-2 gap-2 font-mono-tabular">
-                      <div>
-                        <span className="text-[var(--vigil-text-muted)]">EAR: </span>
-                        <strong>{hasValidSample && currentSample ? currentSample.ear.toFixed(3) : 'Chưa đo'}</strong>
-                      </div>
-                      <div>
-                        <span className="text-[var(--vigil-text-muted)]">MAR: </span>
-                        <strong>{hasValidSample && currentSample ? currentSample.mar.toFixed(3) : 'Chưa đo'}</strong>
-                      </div>
-                      <div>
-                        <span className="text-[var(--vigil-text-muted)]">PERCLOS: </span>
-                        <strong>
-                          {hasValidSample && currentSample
-                            ? `${currentSample.perclos.toFixed(1)}%`
-                            : 'Chưa đo'}
-                        </strong>
-                      </div>
-                      <div>
-                        <span className="text-[var(--vigil-text-muted)]">Chớp mắt: </span>
-                        <strong>
-                          {hasValidSample && currentSample
-                            ? `${currentSample.blinkRatePerMin.toFixed(1)}/p`
-                            : 'Chưa đo'}
-                        </strong>
-                      </div>
-                      <div>
-                        <span className="text-[var(--vigil-text-muted)]">Tư thế đầu (Pitch): </span>
-                        <strong>
-                          {hasValidSample && currentSample
-                            ? `${currentSample.headPose.pitch.toFixed(1)}°`
-                            : 'Chưa đo'}
-                        </strong>
-                      </div>
-                      <div>
-                        <span className="text-[var(--vigil-text-muted)]">Độ tin cậy điểm mặt: </span>
-                        <strong>
-                          {hasValidSample && currentSample
-                            ? `${Math.round(currentSample.trackingConfidence * 100)}%`
-                            : 'Chưa đo'}
-                        </strong>
-                      </div>
-                    </div>
-                    <p className="text-[0.75rem] leading-relaxed text-[var(--vigil-text-muted)]">
-                      Lưu ý: Độ tin cậy bám điểm đặc trưng khuôn mặt chỉ phản ánh chất lượng ảnh,
-                      không đồng nghĩa độ chính xác chẩn đoán buồn ngủ.
-                    </p>
-                  </div>
-                )}
-              </div>
-            )}
+            <dl className="divide-y divide-[var(--vigil-border-subtle)] text-sm">
+              {(
+                [
+                  ['Camera', cameraLabel],
+                  ['Cảnh báo trong phiên', String(sessionAlertCount)],
+                  ['Lần gọi hỗ trợ', String(supportRequestCount)],
+                ] as const
+              ).map(([k, v]) => (
+                <div key={k} className="flex items-center justify-between gap-3 py-2.5">
+                  <dt className="text-[var(--vigil-text-muted)]">{k}</dt>
+                  <dd className="font-semibold">{v}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
 
-          <p className="border-t border-[var(--vigil-border)] pt-3 text-sm text-[var(--vigil-text-muted)]">
-            Không sử dụng màu sắc làm tín hiệu duy nhất · Tắt còi không xóa trạng thái RED hay đóng
-            yêu cầu hỗ trợ.
-          </p>
+          {!presentationMode && (
+            <Disclosure
+              title="Thông số kỹ thuật"
+              className="rounded-lg border border-[var(--vigil-border)]"
+            >
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+                {technicalRows.map(([k, v]) => (
+                  <div key={k}>
+                    <dt className="text-xs text-[var(--vigil-text-muted)]">{k}</dt>
+                    <dd className="font-mono-tabular font-semibold">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            </Disclosure>
+          )}
         </aside>
       </div>
 
-      <SummaryCardsGrid />
-
-      {/* 4. Three Small Synchronized Telemetry Charts (EAR, MAR, PERCLOS %) */}
+      {/* 4. Telemetry */}
       <TelemetryChartsPanel
         telemetryHistory={telemetryHistory}
         thresholds={settings.thresholds}
         baselineEar={baseline?.alertEar ?? null}
       />
 
-      {/* 5. Structured 6-Column Filterable Event Log Table */}
+      {/* 5. Event log */}
       <EventLogTable eventLogs={eventLogs} onNavigate={setActivePage} />
     </div>
   );

@@ -2,6 +2,21 @@
 
 Tất cả các mốc phát triển quan trọng của **VIGIL – Trạm trực thông minh hỗ trợ chống ngủ gật (HUST ED3280 – Nhóm 07)**.
 
+## v4.1.0 – 25/12/2026: Bớt chữ, dễ dùng hơn
+
+**Giao diện**
+- Giảm mạnh lượng chữ hiển thị trên cả 11 trang. Mỗi trang chỉ giữ phần cần để quyết định và bấm.
+- Trang dài chia thành tab (Tâm lý học, SCAMPER & TRIZ, Báo cáo, Cài đặt). Lập luận, giới hạn và tài liệu tham khảo nằm trong mục đóng sẵn, bấm để mở.
+- Quy trình bàn giao 7 bước thành thanh tiến trình; một đồng hồ nghỉ lớn thay cho ba thẻ bằng nhau.
+- Nút chính đi theo bước cần làm: chưa có người nhận ca thì "Bàn giao trước khi nghỉ" nổi bật.
+
+**Sửa lỗi**
+- In báo cáo khi đang dùng nền tối không còn bị chữ trắng trên giấy trắng.
+- Bỏ câu ghi sai rằng âm êm dịu là mặc định (mặc định là chuông gốc VIGIL).
+- Đường dẫn `llms.txt` đúng cả khi web nằm trong thư mục con.
+
+**Không đổi:** dữ liệu đã lưu, máy trạng thái cảnh báo, tách DEMO/LIVE và baseline, tách ACK/Mute/Resolved, cổng bàn giao 4/4, khóa mức 1–2/5, bộ âm WAV.
+
 ## v4.0.0 – 25/12/2026: Giao diện "trực đêm yên tĩnh" và công cụ ca trực
 
 **Giao diện**

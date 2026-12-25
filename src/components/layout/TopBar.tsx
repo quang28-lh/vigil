@@ -73,7 +73,7 @@ export const TopBar: React.FC = () => {
   const { setPaletteOpen } = useExperience();
   const currentNav = NAV_ITEMS.find((item) => item.id === activePage);
   const stationInfo =
-    activeHandover?.stationName ?? 'Ca trực đêm · Phòng điều khiển trung tâm · Nhóm 07';
+    activeHandover?.stationName ?? 'Phòng điều khiển trung tâm';
 
   const needsEnable =
     !audioState.armed ||

@@ -113,18 +113,44 @@ export const TelemetryChartsPanel: React.FC<TelemetryChartsPanelProps> = React.m
       ? Number((baselineEar * thresholds.earClosureRatioOfBaseline).toFixed(3))
       : thresholds.earAbsoluteFallback;
 
+    const charts = [
+      {
+        key: 'ear' as const,
+        title: 'Độ mở mắt',
+        unit: '(tỷ lệ)',
+        ticks: [0, 0.15, 0.3, 0.45],
+        limits: [{ y: earLimit, color: '#F59E0B' }],
+        limitLabel: `< ${earLimit}`,
+      },
+      {
+        key: 'mar' as const,
+        title: 'Độ mở miệng',
+        unit: '(tỷ lệ)',
+        ticks: [0, 0.3, 0.6, 0.9],
+        limits: [{ y: thresholds.marYawnThreshold, color: '#F59E0B' }],
+        limitLabel: `≥ ${thresholds.marYawnThreshold}`,
+      },
+      {
+        key: 'perclos' as const,
+        title: 'Khép mắt',
+        unit: '%',
+        ticks: [0, 20, 40, 60],
+        limits: [
+          { y: thresholds.yellowPerclosPct, color: '#F59E0B' },
+          { y: thresholds.redPerclosPct, color: '#EF4444' },
+        ],
+        limitLabel: `≥ ${thresholds.yellowPerclosPct}% · ${thresholds.redPerclosPct}%`,
+      },
+    ];
+
     return (
       <section aria-label="Biểu đồ diễn biến chỉ báo EAR, MAR và PERCLOS" className="vigil-card p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <div className="flex items-center gap-2">
               <Activity className="h-4 w-4 text-cyan-600 dark:text-cyan-400" aria-hidden="true" />
-              <h2 className="text-base font-bold">Biểu đồ diễn biến chỉ báo (chung trục thời gian)</h2>
+              <h2 className="text-base font-bold">Diễn biến chỉ báo</h2>
             </div>
-            <p className="mt-0.5 text-sm text-[var(--vigil-text-muted)]">
-              Ba chỉ báo tách đơn vị độc lập · Khoảng mất dữ liệu (GRAY) được ngắt đoạn rõ ràng,
-              không nối đường giả.
-            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
@@ -132,7 +158,7 @@ export const TelemetryChartsPanel: React.FC<TelemetryChartsPanelProps> = React.m
             {hasLivePoints && <ProvenanceBadge provenance="LIVE_PROTOTYPE" compact />}
             {gapCount > 0 && (
               <span className="inline-flex items-center gap-1 rounded border border-slate-500/40 bg-slate-500/12 px-2 py-0.5 text-xs font-medium text-[var(--vigil-text-muted)]">
-                Khoảng mất dữ liệu: {gapCount} mẫu
+                Mất dữ liệu: {gapCount} mẫu
               </span>
             )}
           </div>
@@ -142,172 +168,77 @@ export const TelemetryChartsPanel: React.FC<TelemetryChartsPanelProps> = React.m
           <div className="flex items-center gap-3 rounded-lg border border-dashed border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] p-6 text-sm text-[var(--vigil-text-muted)]">
             <AlertCircle className="h-5 w-5 shrink-0 text-slate-400" aria-hidden="true" />
             <div>
-              <strong className="text-[var(--vigil-text)]">Chưa đủ dữ liệu để vẽ diễn biến.</strong>{' '}
-              Cần tối thiểu 2 mẫu hợp lệ từ camera cục bộ hoặc Chế độ DEMO.
+              Chưa đủ dữ liệu để vẽ. Bật camera hoặc DEMO.
             </div>
           </div>
         ) : (
-          <div className="space-y-4">
-            {/* Chart 1: EAR */}
-            <div className="vigil-card-elevated p-3.5">
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-2 text-xs">
-                <span className="font-semibold text-sm">
-                  EAR – Tỷ lệ độ mở mắt <span className="font-normal text-[var(--vigil-text-muted)]">(tỷ lệ 0.00–0.45)</span>
-                </span>
-                <span className="font-mono-tabular text-[var(--vigil-text-muted)]">
-                  Đường đứt nét: ngưỡng bản mẫu {earLimit}
-                </span>
-              </div>
-              <div className="h-[115px] w-full">
-                <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-                  <LineChart
-                    data={telemetryHistory}
-                    syncId="vigil-telemetry"
-                    margin={{ top: 6, right: 12, left: -12, bottom: 0 }}
-                  >
-                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.16)" />
-                    <XAxis dataKey="timeLabel" hide />
-                    <YAxis domain={[0, 0.45]} ticks={[0, 0.15, 0.3, 0.45]} tick={{ fontSize: 12, fill: '#94A3B8' }} />
-                    <Tooltip content={<SynchronizedTooltip unit="(tỷ lệ)" />} />
-                    {gapIntervals.map((g, i) => (
-                      <ReferenceArea
-                        key={i}
-                        x1={g.x1}
-                        x2={g.x2}
-                        fill="rgba(148,163,184,0.22)"
-                        strokeOpacity={0}
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            {charts.map((c) => (
+              <div key={c.key} className="min-w-0">
+                <div className="mb-2 flex items-baseline justify-between gap-2">
+                  <h3 className="text-sm font-semibold">
+                    {c.title}{' '}
+                    <span className="font-normal text-[var(--vigil-text-muted)]">{c.key.toUpperCase()}</span>
+                  </h3>
+                  <span className="font-mono-tabular text-xs text-[var(--vigil-text-muted)]">
+                    {c.limitLabel}
+                  </span>
+                </div>
+                <div className="h-[130px] w-full">
+                  <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+                    <LineChart
+                      data={telemetryHistory}
+                      syncId="vigil-telemetry"
+                      margin={{ top: 6, right: 4, left: -14, bottom: 0 }}
+                    >
+                      <CartesianGrid vertical={false} stroke="rgba(148,163,184,0.16)" />
+                      <XAxis
+                        dataKey="timeLabel"
+                        tick={{ fontSize: 12, fill: '#94A3B8' }}
+                        interval="preserveStartEnd"
+                        minTickGap={60}
+                        tickLine={false}
                       />
-                    ))}
-                    <ReferenceLine y={earLimit} stroke="#F59E0B" strokeDasharray="4 4" />
-                    <Line
-                      type="monotone"
-                      dataKey="ear"
-                      name="EAR"
-                      stroke="#8FBAD6"
-                      strokeWidth={2}
-                      dot={false}
-                      connectNulls={false}
-                      isAnimationActive={false}
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-
-            {/* Chart 2: MAR */}
-            <div className="vigil-card-elevated p-3.5">
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-2 text-xs">
-                <span className="font-semibold text-sm">
-                  MAR – Khẩu độ miệng <span className="font-normal text-[var(--vigil-text-muted)]">(tỷ lệ 0.00–0.90)</span>
-                </span>
-                <span className="font-mono-tabular text-[var(--vigil-text-muted)]">
-                  Đường đứt nét: ngưỡng ngáp bản mẫu {thresholds.marYawnThreshold}
-                </span>
-              </div>
-              <div className="h-[115px] w-full">
-                <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-                  <LineChart
-                    data={telemetryHistory}
-                    syncId="vigil-telemetry"
-                    margin={{ top: 6, right: 12, left: -12, bottom: 0 }}
-                  >
-                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.16)" />
-                    <XAxis dataKey="timeLabel" hide />
-                    <YAxis domain={[0, 0.9]} ticks={[0, 0.3, 0.6, 0.9]} tick={{ fontSize: 12, fill: '#94A3B8' }} />
-                    <Tooltip content={<SynchronizedTooltip unit="(tỷ lệ)" />} />
-                    {gapIntervals.map((g, i) => (
-                      <ReferenceArea
-                        key={i}
-                        x1={g.x1}
-                        x2={g.x2}
-                        fill="rgba(148,163,184,0.22)"
-                        strokeOpacity={0}
+                      <YAxis
+                        domain={[0, c.ticks[c.ticks.length - 1]]}
+                        ticks={c.ticks}
+                        tick={{ fontSize: 12, fill: '#94A3B8' }}
+                        axisLine={false}
+                        tickLine={false}
                       />
-                    ))}
-                    <ReferenceLine
-                      y={thresholds.marYawnThreshold}
-                      stroke="#F59E0B"
-                      strokeDasharray="4 4"
-                    />
-                    <Line
-                      type="monotone"
-                      dataKey="mar"
-                      name="MAR"
-                      stroke="#F59E0B"
-                      strokeWidth={2}
-                      dot={false}
-                      connectNulls={false}
-                      isAnimationActive={false}
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-
-            {/* Chart 3: PERCLOS (%) — displays shared X-axis timestamps */}
-            <div className="vigil-card-elevated p-3.5">
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-2 text-xs">
-                <span className="font-semibold text-sm">
-                  PERCLOS – Chỉ báo nghiên cứu khép mắt <span className="font-normal text-[var(--vigil-text-muted)]">(đơn vị: %)</span>
-                </span>
-                <span className="font-mono-tabular text-[var(--vigil-text-muted)]">
-                  Bản mẫu: YELLOW {thresholds.yellowPerclosPct}% · RED {thresholds.redPerclosPct}%
-                </span>
-              </div>
-              <div className="h-[130px] w-full">
-                <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-                  <LineChart
-                    data={telemetryHistory}
-                    syncId="vigil-telemetry"
-                    margin={{ top: 6, right: 12, left: -12, bottom: 2 }}
-                  >
-                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.16)" />
-                    <XAxis
-                      dataKey="timeLabel"
-                      tick={{ fontSize: 12, fill: '#94A3B8' }}
-                      interval="preserveStartEnd"
-                    />
-                    <YAxis domain={[0, 60]} ticks={[0, 20, 40, 60]} unit="%" tick={{ fontSize: 12, fill: '#94A3B8' }} />
-                    <Tooltip content={<SynchronizedTooltip unit="%" />} />
-                    {gapIntervals.map((g, i) => (
-                      <ReferenceArea
-                        key={i}
-                        x1={g.x1}
-                        x2={g.x2}
-                        fill="rgba(148,163,184,0.22)"
-                        strokeOpacity={0}
+                      <Tooltip content={<SynchronizedTooltip unit={c.unit} />} />
+                      {gapIntervals.map((g, i) => (
+                        <ReferenceArea
+                          key={i}
+                          x1={g.x1}
+                          x2={g.x2}
+                          fill="rgba(148,163,184,0.22)"
+                          strokeOpacity={0}
+                        />
+                      ))}
+                      {c.limits.map((l) => (
+                        <ReferenceLine key={l.color} y={l.y} stroke={l.color} strokeDasharray="4 4" />
+                      ))}
+                      <Line
+                        type="monotone"
+                        dataKey={c.key}
+                        name={c.key.toUpperCase()}
+                        stroke="#8FBAD6"
+                        strokeWidth={2}
+                        dot={false}
+                        connectNulls={false}
+                        isAnimationActive={false}
                       />
-                    ))}
-                    <ReferenceLine
-                      y={thresholds.yellowPerclosPct}
-                      stroke="#F59E0B"
-                      strokeDasharray="4 4"
-                    />
-                    <ReferenceLine
-                      y={thresholds.redPerclosPct}
-                      stroke="#EF4444"
-                      strokeDasharray="4 4"
-                    />
-                    <Line
-                      type="monotone"
-                      dataKey="perclos"
-                      name="PERCLOS"
-                      stroke="#EF4444"
-                      strokeWidth={2}
-                      dot={false}
-                      connectNulls={false}
-                      isAnimationActive={false}
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
               </div>
-            </div>
+            ))}
           </div>
         )}
 
-        <p className="text-sm text-[var(--vigil-text-muted)]">
-          Ghi chú: Vùng tô xám là khoảng mất tín hiệu (GRAY). Mọi ngưỡng đường đứt nét là tham số
-          thử nghiệm bản mẫu ED3280, chưa kiểm định an toàn công nghiệp.
+        <p className="text-xs text-[var(--vigil-text-muted)]">
+          Nét đứt: ngưỡng bản mẫu, chưa kiểm định. Vùng xám: mất dữ liệu.
         </p>
       </section>
     );

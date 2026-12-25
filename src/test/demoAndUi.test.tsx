@@ -176,7 +176,7 @@ describe('VIGIL v3.0 Section 8 UI Acceptance Tests', () => {
 
     // 4. Readiness check MUST start unanswered (NOT 4/5) with resume button disabled!
     const resumeBtn = await screen.findByRole('button', {
-      name: /Hoàn tất đánh giá & Quay lại giám sát/i,
+      name: /^Quay lại ca$/i,
     });
     expect(resumeBtn).toBeDisabled();
     expect(screen.getByText(/Chưa chọn mức tỉnh táo/i)).toBeInTheDocument();

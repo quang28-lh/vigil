@@ -131,7 +131,7 @@ export const RestScreenOverlay: React.FC = () => {
 
         <div className="space-y-1.5">
           <p className="text-sm font-semibold uppercase tracking-widest text-emerald-400">
-            Màn hình nghỉ ngơi tối giản · Phục hồi nhận thức
+            Đang nghỉ
           </p>
           <h2
             id="rest-overlay-title"
@@ -139,12 +139,12 @@ export const RestScreenOverlay: React.FC = () => {
             tabIndex={-1}
             className="text-xl sm:text-2xl font-bold tracking-tight focus:outline-none"
           >
-            Hãy để mắt và não bộ phục hồi đúng lúc
+            Để mắt nghỉ một lúc
           </h2>
           <p className="text-sm text-slate-400 leading-relaxed">
             {activeHandover?.peerName
-              ? `Vị trí trực đã được bàn giao cho ${activeHandover.peerName}.`
-              : 'Rời mắt khỏi bảng điều khiển, hít thở đều và vận động nhẹ.'}
+              ? `${activeHandover.peerName} đang giữ vị trí.`
+              : 'Rời mắt khỏi màn hình, hít thở đều.'}
           </p>
         </div>
 
@@ -153,7 +153,7 @@ export const RestScreenOverlay: React.FC = () => {
             {formatMMSS(restElapsedSec)}
           </div>
           <p className="mt-2 text-sm text-slate-400">
-            Mục tiêu tham khảo: {restSchedule.suggestedBreakMin}:00 ({pct}%)
+            Gợi ý: {restSchedule.suggestedBreakMin}:00 ({pct}%)
           </p>
           <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-800">
             <div
@@ -170,16 +170,13 @@ export const RestScreenOverlay: React.FC = () => {
         <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 text-left space-y-3.5">
           <div className="flex items-center gap-2 text-sm font-semibold text-slate-200">
             <ShieldCheck className="h-4 w-4 text-emerald-400" aria-hidden="true" />
-            Đánh giá mức tỉnh táo trước khi quay lại nhiệm vụ
+            Trước khi quay lại
           </div>
 
           {activeHandover && activeHandover.stage === 'RESTING' ? (
             <div className="space-y-3">
               <p className="text-sm leading-relaxed text-slate-300">
-                Bạn đang trong chu trình bàn giao ca trực với{' '}
-                <strong>{activeHandover.peerName}</strong>. Khi nghỉ xong, chuyển sang bước{' '}
-                <strong>7. Đánh giá lại</strong> để tự chấm mức tỉnh táo (không mặc định sẵn điểm)
-                trước khi tiếp quản lại vị trí.
+                Nghỉ xong, sang bước đánh giá lại để tự chấm mức tỉnh táo.
               </p>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <button
@@ -187,7 +184,7 @@ export const RestScreenOverlay: React.FC = () => {
                   onClick={handleCloseInterrupted}
                   className="rounded-lg border border-slate-700 px-3 py-2 text-xs font-medium text-slate-300 hover:bg-slate-800"
                 >
-                  Đóng tạm (chưa xác nhận phục hồi)
+                  Đóng tạm
                 </button>
                 <button
                   type="button"
@@ -214,7 +211,7 @@ export const RestScreenOverlay: React.FC = () => {
             <>
               <fieldset className="space-y-2 text-xs">
                 <legend className="font-semibold text-slate-200">
-                  Chọn mức tỉnh táo hiện tại (bắt buộc tự chọn · không có giá trị mặc định):
+                  Bạn tỉnh táo đến mức nào?
                 </legend>
                 <div className="grid grid-cols-5 gap-1.5 pt-1">
                   {[1, 2, 3, 4, 5].map((val) => {
@@ -244,7 +241,7 @@ export const RestScreenOverlay: React.FC = () => {
                 </div>
                 <div className="text-[0.75rem] text-slate-400">
                   {readinessScore === null
-                    ? 'Chưa chọn mức tỉnh táo — nút xác nhận phục hồi đang khóa.'
+                    ? 'Chưa chọn mức tỉnh táo.'
                     : READINESS_LABELS[readinessScore]}
                 </div>
                 {isScoreTooLow && (
@@ -254,9 +251,7 @@ export const RestScreenOverlay: React.FC = () => {
                       aria-hidden="true"
                     />
                     <span>
-                      Mức {readinessScore}/5 <strong>chưa đủ sẵn sàng</strong> quay lại ca trực. Hệ
-                      thống chặn xác nhận phục hồi ở mức 1–2/5 — hãy tiếp tục nghỉ thêm hoặc báo
-                      điều hành bố trí thay ca.
+                      Mức {readinessScore}/5 chưa đủ. Hãy nghỉ thêm hoặc báo điều hành.
                     </span>
                   </div>
                 )}
@@ -273,8 +268,7 @@ export const RestScreenOverlay: React.FC = () => {
                   className="mt-0.5 h-4 w-4 rounded border-slate-600 accent-emerald-500"
                 />
                 <span>
-                  Tôi xác nhận đã nghỉ đủ, mắt dễ chịu hơn và đánh giá trung thực mức sẵn sàng của
-                  bản thân.
+                  Tôi đã nghỉ đủ và đánh giá trung thực.
                 </span>
               </label>
 
@@ -283,7 +277,7 @@ export const RestScreenOverlay: React.FC = () => {
                 aria-label="Ghi chú ngắn sau phiên nghỉ"
                 value={returnNote}
                 onChange={(e) => setReturnNote(e.target.value)}
-                placeholder="Ghi chú ngắn sau phiên nghỉ (tùy chọn)..."
+                placeholder="Ghi chú (không bắt buộc)"
                 className="w-full rounded-lg border border-slate-700 bg-slate-950/80 px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500"
               />
 
@@ -299,7 +293,7 @@ export const RestScreenOverlay: React.FC = () => {
                   onClick={handleCloseInterrupted}
                   className="rounded-lg border border-slate-700 px-3 py-2 text-xs font-medium text-slate-300 hover:bg-slate-800"
                 >
-                  Đóng (chưa xác nhận phục hồi)
+                  Đóng, chưa phục hồi
                 </button>
 
                 <div className="flex flex-wrap items-center gap-2">
@@ -338,7 +332,7 @@ export const RestScreenOverlay: React.FC = () => {
                     className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                    Xác nhận phục hồi &amp; Kết thúc nghỉ
+                    Kết thúc nghỉ
                   </button>
                 </div>
               </div>

@@ -128,7 +128,6 @@ export const ShiftStrip: React.FC = () => {
           Nguồn:{' '}
           {[...new Set(visible.map((s) => PROVENANCE_LABELS[s.provenance]))].join(' + ') ||
             'chưa có dữ liệu'}
-          . Chỉ tính từ lúc mở phiên này.
         </li>
       </ul>
     </section>

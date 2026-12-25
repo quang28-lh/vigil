@@ -1,26 +1,22 @@
 import React, { useState } from 'react';
 import {
   AlertCircle,
+  ArrowLeftRight,
   ArrowRight,
   Check,
+  ChevronDown,
   Edit3,
   FileWarning,
-  GitCompare,
-  Layers,
   Lightbulb,
   MessageSquare,
   Plus,
-  Save,
-  Scale,
-  Sparkles,
-  Target,
   Trash2,
-  UserCheck,
-  Users,
   X,
 } from 'lucide-react';
 import { IDEATION_CLUSTERS, useVigil } from '../store/VigilContext';
 import type { IdeationClusterId, SessionPurpose, TeamIdea } from '../types/vigil';
+import { Disclosure } from '../components/common/Disclosure';
+import { TabPanel, Tabs } from '../components/common/Tabs';
 import { ProvenanceBadge } from '../components/common/ProvenanceBadge';
 import {
   computeOptionTotalScore,
@@ -44,49 +40,63 @@ import {
 const SCAMPER_ITEMS = [
   {
     code: 'S',
-    name: 'Substitute (Thay thế)',
+    shortOld: 'Rung mạnh để đánh thức',
+    shortNew: 'Theo dõi không chạm, nhắc nghỉ sớm',
+    name: 'Thay thế',
     oldWay: 'Dùng kích thích rung mạnh đột ngột trên vòng tay để đánh thức khi người trực đã buồn ngủ nặng (phản hồi #1 & #3 trong đề).',
     vigilWay:
       'Thay kích thích đánh thức gây giật mình bằng theo dõi thụ động không tiếp xúc (camera cục bộ) kết hợp cảnh báo dịu phân cấp và gợi ý nghỉ sớm.',
   },
   {
     code: 'C',
-    name: 'Combine (Kết hợp)',
+    shortOld: 'Chỉ đánh thức',
+    shortNew: 'Theo dõi, lịch nghỉ và bàn giao ở một chỗ',
+    name: 'Kết hợp',
     oldWay: 'Cơ chế đánh thức đơn lẻ tách rời khỏi lịch nghỉ và quy trình thay ca của phòng điều khiển.',
     vigilWay:
       'Kết hợp hội tụ đa chỉ báo hành vi mắt–miệng–đầu + đồng hồ lịch nghỉ phục hồi + quy trình bàn giao 4 hạng mục trong cùng một trạm trực.',
   },
   {
     code: 'A',
-    name: 'Adapt (Thích nghi)',
+    shortOld: 'Ai cũng như nhau',
+    shortNew: 'Đo mắt từng người khi tỉnh táo',
+    name: 'Thích nghi',
     oldWay: 'Cơ chế phản ứng giống nhau cho mọi người và mọi thời điểm ca trực, dễ báo nhầm khi làm việc bình thường (phản hồi #2).',
     vigilWay:
       'Hiệu chỉnh đường cơ sở cá nhân khi tỉnh táo (tách riêng DEMO/LIVE) và tùy chỉnh chu kỳ trực – nghỉ linh hoạt theo đặc thù ca đêm.',
   },
   {
     code: 'M',
-    name: 'Modify (Chỉnh sửa / Tối ưu)',
+    shortOld: 'Rung, không rõ lý do',
+    shortNew: 'Màu, biểu tượng, chữ và lý do',
+    name: 'Chỉnh sửa',
     oldWay: 'Tín hiệu rung/đèn đơn kênh không giải thích lý do, gây khó chịu và khiến người trực muốn tắt bỏ (phản hồi #1 & #2).',
     vigilWay:
       'Mã hóa đa kênh dư thừa (màu + biểu tượng + chữ + lý do cụ thể + nút hành động) kèm làm mượt EMA và xác nhận theo thời gian để giảm báo nhầm.',
   },
   {
     code: 'P',
-    name: 'Put to another use (Chuyển mục đích)',
+    shortOld: 'Đánh thức để ngồi trực tiếp',
+    shortNew: 'Giúp sắp xếp ca và bàn giao',
+    name: 'Chuyển mục đích',
     oldWay: 'Vòng rung chỉ nhằm đánh thức tức thời để cố ngồi trực tiếp (phản hồi #3).',
     vigilWay:
       'Chuyển thành công cụ hỗ trợ nhận thức tình huống, điều phối bàn giao đồng nghiệp và ghi nhận dữ liệu tự báo mệt mỏi phục vụ sắp xếp ca.',
   },
   {
     code: 'E',
-    name: 'Eliminate (Loại bỏ)',
+    shortOld: 'Giật mình, báo lặp',
+    shortNew: 'Bỏ rung, bỏ nhấp nháy, không lưu hình',
+    name: 'Loại bỏ',
     oldWay: 'Phản xạ giật mình do rung mạnh đột ngột, sự phiền toái từ cảnh báo lặp vô cớ và nguy cơ người trực tắt bỏ công cụ (phản hồi #1 & #2).',
     vigilWay:
       'Loại bỏ rung giật/nhấp nháy gây hoảng loạn, loại bỏ kết luận từ 1 chỉ báo đơn lẻ và cam kết không lưu hay gửi ảnh khuôn mặt lên mạng.',
   },
   {
     code: 'R',
-    name: 'Reverse (Đảo ngược tư duy)',
+    shortOld: 'Đợi ngủ gật rồi đánh thức',
+    shortNew: 'Phát hiện sớm để nghỉ trước',
+    name: 'Đảo ngược',
     oldWay: 'Đợi đến khi người trực ngủ gật mới đánh thức để cố làm việc tiếp (phản hồi #3).',
     vigilWay:
       'Đảo ngược mục tiêu: phát hiện sớm trước khi ngủ gật để chủ động bàn giao và nghỉ ngơi an toàn, tôn trọng giới hạn sinh lý con người.',
@@ -99,6 +109,28 @@ const CRITERIA_LABELS = {
   lowFalseAlarm: 'Ít báo nhầm/phiền',
   feasibility: 'Tính khả thi',
 } as const;
+
+const TRIZ_CONFLICTS = [
+  {
+    kind: 'Mâu thuẫn kỹ thuật',
+    a: 'Nhạy hơn để không bỏ sót',
+    b: 'Báo nhầm nhiều hơn',
+    solutions: [
+      'Cần nhiều chỉ báo cùng bất thường.',
+      'So với số đo riêng của từng người, làm mượt trước khi báo.',
+      'Chống lặp YELLOW, không bao giờ chặn RED.',
+    ],
+  },
+  {
+    kind: 'Mâu thuẫn vật lý',
+    a: 'Đủ rõ để người mệt nhận ra',
+    b: 'Đủ dịu để không giật mình',
+    solutions: [
+      'Tách theo điều kiện: YELLOW dịu, RED nổi bật nhưng không nhấp nháy.',
+      'Tách theo thời gian: nhắc nghỉ từ sớm nên không cần kích thích mạnh.',
+    ],
+  },
+] as const;
 
 export const IdeationPage: React.FC = () => {
   const {
@@ -273,76 +305,47 @@ export const IdeationPage: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      {/* Persistent Autosave / Storage Error Status Bar (Section 4) */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface)] px-3.5 py-2 text-xs">
-        <div className="flex items-center gap-2 text-[var(--vigil-text-muted)]">
-          <Save className="h-3.5 w-3.5 text-emerald-500 shrink-0" aria-hidden="true" />
-          <span>
-            {storageStatus.lastSavedAt
-              ? `Đã tự lưu cục bộ lúc ${new Date(storageStatus.lastSavedAt).toLocaleTimeString('vi-VN', { hour12: false })}`
-              : 'Tự động lưu vào bộ nhớ cục bộ (LocalStorage) sau mỗi thao tác.'}
-          </span>
-        </div>
-        {storageStatus.lastError && (
-          <span role="alert" className="inline-flex items-center gap-1 font-semibold text-red-600 dark:text-red-300">
-            <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            {storageStatus.lastError}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <Tabs
+          label="Các mục tư duy sáng tạo ED3280"
+          idPrefix="idea"
+          value={activeTab}
+          onChange={setActiveTab}
+          items={
+            [
+              { id: 'SCAMPER', label: 'SCAMPER' },
+              { id: 'TRIZ', label: 'TRIZ' },
+              { id: 'PROBLEM', label: 'Bài toán' },
+              { id: 'KANBAN', label: `Ý tưởng nhóm (${completeAcademicIdeas.length})` },
+              { id: 'MATRIX', label: `Ma trận đánh giá 1–3 (${academicOptions.length})` },
+            ] as const
+          }
+        />
+        {storageStatus.lastSavedAt && (
+          <span className="text-xs text-[var(--vigil-text-muted)]">
+            Đã lưu {new Date(storageStatus.lastSavedAt).toLocaleTimeString('vi-VN', { hour12: false })}
           </span>
         )}
       </div>
-
-      {/* Sub-navigation Tabs */}
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Các mục tư duy sáng tạo ED3280">
-        {(
-          [
-            { id: 'PROBLEM', label: 'Bài toán & Persona', icon: UserCheck },
-            { id: 'SCAMPER', label: 'SCAMPER (7 thành phần)', icon: Sparkles },
-            { id: 'TRIZ', label: 'TRIZ & Chuỗi liên kết', icon: Target },
-            {
-              id: 'KANBAN',
-              label: `Ý tưởng nhóm (${completeAcademicIdeas.length} hoàn chỉnh${draftAcademicIdeas.length ? ` · ${draftAcademicIdeas.length} nháp` : ''})`,
-              icon: Layers,
-            },
-            {
-              id: 'MATRIX',
-              label: `Ma trận đánh giá 1–3 (${academicOptions.length})`,
-              icon: Scale,
-            },
-          ] as const
-        ).map((tab) => {
-          const Icon = tab.icon;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={activeTab === tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors ${
-                activeTab === tab.id
-                  ? 'border-cyan-500 bg-cyan-500/15 text-cyan-700 dark:text-cyan-300'
-                  : 'border-[var(--vigil-border)] bg-[var(--vigil-surface)] text-[var(--vigil-text-muted)] hover:text-[var(--vigil-text)]'
-              }`}
-            >
-              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-              {tab.label}
-            </button>
-          );
-        })}
-      </div>
+      {storageStatus.lastError && (
+        <p role="alert" className="flex items-center gap-1.5 text-sm font-semibold text-red-700 dark:text-red-300">
+          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+          {storageStatus.lastError}
+        </p>
+      )}
 
       {/* TAB 0: PROBLEM REFRAMING, PERSONA HYPOTHESIS VS REAL SURVEY & EDGE CASES (Section 5) */}
       {activeTab === 'PROBLEM' && (
-        <div className="space-y-5">
+        <TabPanel idPrefix="idea" id="PROBLEM" active>
           {/* Problem Reframing */}
           <div className="vigil-card p-5 space-y-4">
             <h2 className="text-base font-bold">
-              Phát biểu lại vấn đề (Problem Reframing – Bám sát đề ED3280)
+              Phát biểu lại vấn đề
             </h2>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 text-xs">
-              <label className="rounded-xl border border-red-500/30 bg-red-500/6 p-4 space-y-2 block">
-                <span className="font-bold uppercase text-red-700 dark:text-red-300">
-                  Cách đặt vấn đề ban đầu (Ý tưởng vòng rung cũ)
+              <label className="block space-y-2">
+                <span className="font-semibold">
+                  Ban đầu
                 </span>
                 <textarea
                   rows={3}
@@ -351,9 +354,9 @@ export const IdeationPage: React.FC = () => {
                   className="w-full rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface)] p-2.5 text-xs"
                 />
               </label>
-              <label className="rounded-xl border border-emerald-500/30 bg-emerald-500/8 p-4 space-y-2 block">
-                <span className="font-bold uppercase text-emerald-700 dark:text-emerald-300">
-                  Phát biểu lại vấn đề theo Tâm lý học ứng dụng (VIGIL)
+              <label className="block space-y-2">
+                <span className="font-semibold">
+                  Đặt lại
                 </span>
                 <textarea
                   rows={3}
@@ -369,9 +372,9 @@ export const IdeationPage: React.FC = () => {
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             <div className="vigil-card p-5 space-y-3 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-bold">Persona giả định (Giả thuyết thiết kế ban đầu)</h3>
-                <span className="rounded border border-amber-500/40 bg-amber-500/12 px-2 py-0.5 text-[0.75rem] font-bold text-amber-800 dark:text-amber-300">
-                  GIẢ THUYẾT · CHƯA PHẢI KHẢO SÁT THẬT
+                <h3 className="text-sm font-bold">Persona</h3>
+                <span className="rounded border border-dashed border-[var(--vigil-text-muted)] px-2 py-0.5 text-xs font-semibold text-[var(--vigil-text-muted)]">
+                  Giả định, chưa khảo sát
                 </span>
               </div>
               <textarea
@@ -381,14 +384,10 @@ export const IdeationPage: React.FC = () => {
                 onChange={(e) => updateUserResearch({ personaHypothesis: e.target.value })}
                 className="w-full rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] p-3 text-xs leading-relaxed"
               />
-              <p className="text-[0.75rem] text-[var(--vigil-text-muted)]">
-                Nhóm phải phân tách rạch ròi giả thuyết thiết kế trên với kết quả phỏng vấn/khảo sát
-                thật ở bảng bên dưới.
-              </p>
             </div>
 
             <div className="vigil-card p-5 space-y-3 text-xs">
-              <h3 className="text-sm font-bold">Các trường hợp biên (Edge Cases) đã xác định</h3>
+              <h3 className="text-sm font-bold">Trường hợp biên</h3>
               <ul className="list-disc pl-4 space-y-2 leading-relaxed text-[var(--vigil-text-muted)]">
                 {userResearch.edgeCases.map((ec, i) => (
                   <li key={i} className="text-[var(--vigil-text)]">
@@ -404,13 +403,8 @@ export const IdeationPage: React.FC = () => {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-sm font-bold">
-                  Dữ liệu khảo sát / phỏng vấn người dùng THẬT do nhóm tự nhập (
-                  {userResearch.realSurveyFindings.filter((f) => f.purpose === 'ACADEMIC').length})
+                  Khảo sát thật ({userResearch.realSurveyFindings.filter((f) => f.purpose === 'ACADEMIC').length})
                 </h3>
-                <p className="text-sm text-[var(--vigil-text-muted)]">
-                  Khởi đầu trống hoàn toàn để đảm bảo trung thực học thuật — nhóm tự nhập ghi nhận
-                  từ người tham gia khảo sát thực tế.
-                </p>
               </div>
               <ProvenanceBadge provenance="USER_INPUT" />
             </div>
@@ -422,16 +416,16 @@ export const IdeationPage: React.FC = () => {
                 aria-label="Mã người khảo sát ẩn danh"
                 value={surveyCode}
                 onChange={(e) => setSurveyCode(e.target.value)}
-                placeholder="Mã người khảo sát (VD: U01)..."
-                className="md:col-span-2 rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-3 py-2"
+                placeholder="Mã, VD: U01"
+                className="md:col-span-2 min-h-11 rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-3 py-2 text-sm"
               />
               <input
                 type="text"
                 aria-label="Bối cảnh công việc ca đêm"
                 value={surveyShift}
                 onChange={(e) => setSurveyShift(e.target.value)}
-                placeholder="Bối cảnh trực (VD: Trực mạng ca 22h–6h)..."
-                className="md:col-span-3 rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-3 py-2"
+                placeholder="Bối cảnh ca trực"
+                className="md:col-span-3 min-h-11 rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-3 py-2 text-sm"
               />
               <input
                 type="text"
@@ -439,8 +433,8 @@ export const IdeationPage: React.FC = () => {
                 aria-label="Phát hiện thực tế từ khảo sát"
                 value={surveyFinding}
                 onChange={(e) => setSurveyFinding(e.target.value)}
-                placeholder="Ghi nhận nguyên văn / nhu cầu thật từ phỏng vấn..."
-                className="md:col-span-4 rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-3 py-2"
+                placeholder="Điều người đó nói"
+                className="md:col-span-4 min-h-11 rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-3 py-2 text-sm"
               />
               <select
                 aria-label="Mục đích bản ghi khảo sát"
@@ -461,7 +455,7 @@ export const IdeationPage: React.FC = () => {
 
             {userResearch.realSurveyFindings.length === 0 ? (
               <div className="rounded-lg border border-dashed border-[var(--vigil-border)] p-4 text-center text-xs text-[var(--vigil-text-muted)]">
-                Chưa có bản ghi khảo sát thật nào. Hiện tại chỉ có Persona giả định ở phía trên.
+                Chưa có khảo sát thật.
               </div>
             ) : (
               <div className="space-y-2 text-xs">
@@ -478,7 +472,7 @@ export const IdeationPage: React.FC = () => {
                         <span className="text-[var(--vigil-text-muted)]">· {item.shiftContext}</span>
                         {item.purpose === 'QA' && (
                           <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[0.75rem] font-bold text-amber-800 dark:text-amber-300">
-                            QA (Không tính minh chứng)
+                            QA · không tính
                           </span>
                         )}
                       </div>
@@ -497,101 +491,63 @@ export const IdeationPage: React.FC = () => {
               </div>
             )}
           </div>
-        </div>
+        </TabPanel>
       )}
 
       {/* TAB 1: SCAMPER (Strictly grounded in ED3280 prompt facts!) */}
       {activeTab === 'SCAMPER' && (
-        <div className="space-y-5">
-          {/* Paradigm Shift Highlight + 3 Prompt Feedbacks */}
-          <div className="vigil-card p-5 space-y-3">
-            <div className="flex flex-wrap items-center gap-3 text-sm font-bold">
-              <span className="rounded-md bg-red-500/15 px-2.5 py-1 text-red-700 dark:text-red-300">
-                Ý tưởng ban đầu (Đề ED3280): Vòng tay rung đánh thức khi ngủ gật
-              </span>
-              <ArrowRight className="h-4 w-4 text-cyan-500" aria-hidden="true" />
-              <span className="rounded-md bg-emerald-500/15 px-2.5 py-1 text-emerald-700 dark:text-emerald-300">
-                Giải pháp VIGIL: Phát hiện sớm → Phòng ngừa → Bàn giao &amp; Nghỉ ngơi an toàn
-              </span>
+        <TabPanel idPrefix="idea" id="SCAMPER" active>
+          <section className="vigil-card p-5 sm:p-6">
+            <h2 className="vigil-display text-2xl font-semibold leading-tight">
+              Từ vòng rung đánh thức sang nghỉ đúng lúc
+            </h2>
+            <p className="mt-1 text-sm text-[var(--vigil-text-muted)]">Bấm từng dòng để xem lập luận.</p>
+            <div className="mt-4 divide-y divide-[var(--vigil-border-subtle)] border-t border-[var(--vigil-border-subtle)]">
+              {SCAMPER_ITEMS.map((item) => (
+                <details key={item.code} className="vigil-disclosure">
+                  <summary className="grid min-h-14 cursor-pointer grid-cols-[2.5rem_minmax(0,1fr)_1.25rem] items-center gap-3 py-3 md:grid-cols-[2.5rem_9rem_minmax(0,1fr)_1.25rem]">
+                    <span
+                      className={`vigil-display flex h-10 w-10 items-center justify-center rounded-lg text-xl font-semibold ${
+                        item.code === 'R'
+                          ? 'bg-[#BD1933] text-white'
+                          : 'bg-[var(--vigil-surface-elevated)] text-[var(--vigil-text)]'
+                      }`}
+                    >
+                      {item.code}
+                    </span>
+                    <span className="hidden text-sm font-bold md:block">{item.name}</span>
+                    <span className="flex flex-col gap-x-3 text-sm sm:flex-row sm:flex-wrap sm:items-center">
+                      <span className="font-bold md:hidden">{item.name}</span>
+                      <span className="text-[var(--vigil-text-muted)] line-through decoration-1">{item.shortOld}</span>
+                      <ArrowRight className="hidden h-4 w-4 shrink-0 text-[var(--vigil-text-muted)] sm:block" aria-hidden="true" />
+                      <span className="font-medium">{item.shortNew}</span>
+                    </span>
+                    <ChevronDown className="vigil-chevron h-4 w-4 text-[var(--vigil-text-muted)]" aria-hidden="true" />
+                  </summary>
+                  <dl className="grid grid-cols-1 gap-4 pb-5 text-sm sm:pl-13 md:grid-cols-2">
+                    <div>
+                      <dt className="font-semibold">Vòng rung ban đầu</dt>
+                      <dd className="mt-0.5 text-[var(--vigil-text-muted)]">{item.oldWay}</dd>
+                    </div>
+                    <div>
+                      <dt className="font-semibold">Trong VIGIL</dt>
+                      <dd className="mt-0.5 text-[var(--vigil-text-muted)]">{item.vigilWay}</dd>
+                    </div>
+                  </dl>
+                </details>
+              ))}
             </div>
-            <div className="grid grid-cols-1 gap-2 md:grid-cols-3 text-xs">
-              <div className="rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] p-2.5">
-                <strong>Phản hồi đề bài #1:</strong> Rung mạnh đột ngột gây giật mình, khó chịu và
-                làm gián đoạn sự chú ý khi đang thao tác.
-              </div>
-              <div className="rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] p-2.5">
-                <strong>Phản hồi đề bài #2:</strong> Báo nhầm nhiều gây phiền toái, làm giảm tin cậy
-                và khiến người trực muốn tắt hoặc tháo thiết bị.
-              </div>
-              <div className="rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] p-2.5">
-                <strong>Phản hồi đề bài #3:</strong> Chỉ đánh thức muộn sau khi đã buồn ngủ sâu mà
-                không hỗ trợ bàn giao và nghỉ phục hồi an toàn.
-              </div>
-            </div>
-          </div>
+          </section>
 
-          <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 xl:grid-cols-3">
-            {SCAMPER_ITEMS.map((item) => {
-              const isReverse = item.code === 'R';
-              return (
-                <div
-                  key={item.code}
-                  className={`vigil-card p-4 flex flex-col justify-between gap-3 ${
-                    isReverse
-                      ? 'md:col-span-2 xl:col-span-3 border-cyan-500/45'
-                      : ''
-                  }`}
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2.5">
-                      <div
-                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg font-extrabold border ${
-                          isReverse
-                            ? 'bg-[#BD1933] text-white border-[#BD1933]'
-                            : 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 border-cyan-500/35'
-                        }`}
-                      >
-                        {item.code}
-                      </div>
-                      <h3 className="text-sm font-bold">{item.name}</h3>
-                    </div>
-                    {isReverse && (
-                      <span className="rounded bg-[#BD1933]/15 px-2.5 py-0.5 text-xs font-bold text-[#BD1933] dark:bg-[#BD1933]/30 dark:text-rose-200">
-                        Chuyển đổi tư duy cốt lõi: Đánh thức → Phòng ngừa &amp; Nghỉ đúng lúc
-                      </span>
-                    )}
-                  </div>
-                  <div
-                    className={`text-xs ${
-                      isReverse ? 'grid grid-cols-1 gap-3 md:grid-cols-2' : 'space-y-2'
-                    }`}
-                  >
-                    <div className="rounded-lg border border-red-500/25 bg-red-500/6 p-2.5">
-                      <div className="text-[0.75rem] font-bold uppercase text-red-600 dark:text-red-300">
-                        Vòng rung ban đầu &amp; phản hồi đề bài
-                      </div>
-                      <p className="mt-0.5 text-[var(--vigil-text-muted)]">{item.oldWay}</p>
-                    </div>
-                    <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/8 p-2.5">
-                      <div className="text-[0.75rem] font-bold uppercase text-emerald-700 dark:text-emerald-300">
-                        Chuyển hóa trong VIGIL
-                      </div>
-                      <p className="mt-0.5 text-[var(--vigil-text)]">{item.vigilWay}</p>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          <Disclosure title="3 phản hồi trong đề bài">
+            <ol className="max-w-[70ch] list-decimal space-y-2 pl-4 text-sm">
+              <li>Rung mạnh đột ngột gây giật mình, khó chịu, gián đoạn chú ý.</li>
+              <li>Báo nhầm nhiều gây phiền, khiến người trực tắt hoặc tháo thiết bị.</li>
+              <li>Can thiệp quá muộn, không giúp bàn giao và nghỉ an toàn.</li>
+            </ol>
+          </Disclosure>
 
-          {/* Direct comparison table (zero fabricated claims!) */}
-          <div className="vigil-card p-5">
-            <div className="flex items-center gap-2 mb-3">
-              <GitCompare className="h-4 w-4 text-cyan-500" aria-hidden="true" />
-              <h3 className="text-sm font-bold">
-                So sánh tổng thể: Vòng tay rung ban đầu (theo đề bài) vs. Trạm trực thông minh VIGIL
-              </h3>
-            </div>
+          <Disclosure title="Bảng so sánh vòng rung và VIGIL">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
@@ -641,199 +597,110 @@ export const IdeationPage: React.FC = () => {
                 </tbody>
               </table>
             </div>
-          </div>
-        </div>
+          </Disclosure>
+        </TabPanel>
       )}
 
       {/* TAB 2: TRIZ & END-TO-END TRACEABILITY CHAIN */}
       {activeTab === 'TRIZ' && (
-        <div className="space-y-5">
+        <TabPanel idPrefix="idea" id="TRIZ" active>
+          <blockquote className="vigil-card p-6">
+            <p className="vigil-display max-w-[34ch] text-2xl font-semibold leading-tight sm:text-3xl">
+              Người trực được nghỉ trước khi mệt gây ra sai sót, không cần kích thích mạnh.
+            </p>
+            <footer className="mt-2 text-sm text-[var(--vigil-text-muted)]">Kết quả lý tưởng (IFR)</footer>
+          </blockquote>
+
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-            <div className="vigil-card p-5 space-y-4">
-              <div className="inline-flex items-center gap-1.5 rounded-md bg-amber-500/15 px-2.5 py-1 text-xs font-bold text-amber-800 dark:text-amber-300">
-                MÂU THUẪN KỸ THUẬT (TRIZ)
-              </div>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-xs">
-                <div className="rounded-lg border border-emerald-500/35 bg-emerald-500/8 p-3">
-                  <div className="font-bold text-emerald-700 dark:text-emerald-300">
-                    Thông số muốn cải thiện (+)
-                  </div>
-                  <p className="mt-1">
-                    Tăng độ nhạy phát hiện sớm dấu hiệu mệt mỏi, tránh bỏ sót nguy cơ ngủ gật.
-                  </p>
+            {TRIZ_CONFLICTS.map((c) => (
+              <section key={c.kind} className="vigil-card p-5 sm:p-6">
+                <h2 className="text-base font-bold">{c.kind}</h2>
+                <div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 text-center text-sm font-semibold">
+                  <p className="vigil-card-elevated flex h-full items-center justify-center p-3">{c.a}</p>
+                  <ArrowLeftRight className="h-5 w-5 text-[var(--vigil-text-muted)]" aria-label="mâu thuẫn với" />
+                  <p className="vigil-card-elevated flex h-full items-center justify-center p-3">{c.b}</p>
                 </div>
-                <div className="rounded-lg border border-red-500/35 bg-red-500/8 p-3">
-                  <div className="font-bold text-red-700 dark:text-red-300">
-                    Thông số bị xấu đi (−)
-                  </div>
-                  <p className="mt-1">
-                    Nguy cơ tăng mạnh cảnh báo nhầm (false alarms) dẫn tới mệt mỏi cảnh báo.
-                  </p>
-                </div>
-              </div>
-              <div className="rounded-lg border border-cyan-500/35 bg-cyan-500/10 p-3.5 text-xs space-y-1.5">
-                <div className="font-bold text-cyan-700 dark:text-cyan-300">
-                  Hướng giải quyết áp dụng trong VIGIL
-                </div>
-                <ul className="list-disc pl-4 space-y-1 text-[var(--vigil-text)]">
-                  <li>Kết hợp đa chỉ báo (EAR + MAR + PERCLOS + tư thế đầu), cấm kết luận từ 1 tín hiệu.</li>
-                  <li>Hiệu chỉnh đường cơ sở cá nhân (tách riêng LIVE/DEMO) + làm mượt EMA + Dwell.</li>
-                  <li>Phân biệt điều kiện cảnh báo YELLOW (chống lặp) với RED (ưu tiên tuyệt đối).</li>
+                <h3 className="mt-5 text-sm font-bold">Cách giải</h3>
+                <ul className="mt-1.5 list-disc space-y-1 pl-4 text-sm text-[var(--vigil-text-muted)]">
+                  {c.solutions.map((x) => (
+                    <li key={x}>{x}</li>
+                  ))}
                 </ul>
-              </div>
-            </div>
-
-            <div className="vigil-card p-5 space-y-4">
-              <div className="inline-flex items-center gap-1.5 rounded-md bg-cyan-500/15 px-2.5 py-1 text-xs font-bold text-cyan-700 dark:text-cyan-300">
-                MÂU THUẪN VẬT LÝ (TRIZ)
-              </div>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-xs">
-                <div className="rounded-lg border border-cyan-500/35 bg-cyan-500/8 p-3">
-                  <div className="font-bold text-cyan-700 dark:text-cyan-300">Yêu cầu A</div>
-                  <p className="mt-1">
-                    Tín hiệu cảnh báo phải <strong>đủ rõ ràng</strong> để người đang mệt nhận ra ngay.
-                  </p>
-                </div>
-                <div className="rounded-lg border border-indigo-500/35 bg-indigo-500/8 p-3">
-                  <div className="font-bold text-indigo-700 dark:text-indigo-300">Yêu cầu B</div>
-                  <p className="mt-1">
-                    Tín hiệu phải <strong>đủ dịu nhẹ</strong> để không gây giật mình hay làm nhiễu
-                    phòng điều khiển.
-                  </p>
-                </div>
-              </div>
-              <div className="rounded-lg border border-emerald-500/35 bg-emerald-500/10 p-3.5 text-xs space-y-1.5">
-                <div className="font-bold text-emerald-700 dark:text-emerald-300">
-                  Nguyên tắc tách theo thời gian và theo điều kiện
-                </div>
-                <ul className="list-disc pl-4 space-y-1 text-[var(--vigil-text)]">
-                  <li>
-                    <strong>Tách theo điều kiện:</strong> YELLOW nhắc dịu + giải thích; RED nổi bật
-                    ổn định không nhấp nháy + nút bàn giao ngay.
-                  </li>
-                  <li>
-                    <strong>Tách theo thời gian:</strong> Nhắc lịch nghỉ từ sớm trước khi suy giảm
-                    nặng nên không cần kích thích mạnh đột ngột.
-                  </li>
-                </ul>
-              </div>
-            </div>
+              </section>
+            ))}
           </div>
 
-          <div className="vigil-card p-6 border-2 border-[#BD1933]/50">
-            <div className="text-xs font-extrabold uppercase tracking-widest text-[#BD1933] dark:text-rose-300">
-              Kết quả lý tưởng cuối cùng (IFR – Ideal Final Result)
-            </div>
-            <blockquote className="mt-2 text-lg font-bold leading-relaxed">
-              &ldquo;Người dùng được nghỉ trước khi sự suy giảm tỉnh táo gây ra sai sót, không cần
-              kích thích mạnh để tiếp tục làm việc.&rdquo;
-            </blockquote>
-          </div>
-
-          {/* Traceability Chain (Section 5) */}
-          <div className="vigil-card p-5 space-y-3 text-xs">
-            <h3 className="text-sm font-bold">
-              Chuỗi liên kết sáng tạo ED3280 (Tạo hình → Ý tưởng → SCAMPER/TRIZ → Quyết định → Thay đổi → Thử thật)
-            </h3>
+          <Disclosure title="Chuỗi liên kết từ ý tưởng đến thử thật" hint="6 bước">
             <div className="grid grid-cols-1 gap-2.5 md:grid-cols-6">
               {[
                 {
-                  step: '1. Kỹ thuật tạo hình',
-                  val: `${completeAcademicIdeas.length} ý đã ghi rõ kỹ thuật tưởng tượng`,
+                  step: '1. Tạo hình',
+                  val: `${completeAcademicIdeas.length} ý ghi rõ kỹ thuật`,
                 },
                 {
                   step: '2. Ý tưởng nhóm',
-                  val: `${membersMeetingTarget}/8 thành viên đạt ≥ 5 ý hoàn chỉnh`,
+                  val: `${membersMeetingTarget}/8 người đủ 5 ý`,
                 },
                 {
                   step: '3. SCAMPER / TRIZ',
-                  val: '7 thành phần SCAMPER + 2 mâu thuẫn TRIZ + IFR',
+                  val: '7 bước, 2 mâu thuẫn, IFR',
                 },
                 {
                   step: '4. Quyết định chọn',
-                  val: evaluationRationale.selectedOptionName || 'Chưa chốt trong Ma trận',
+                  val: evaluationRationale.selectedOptionName || 'Chưa chốt',
                 },
                 {
                   step: '5. Thay đổi sản phẩm',
                   val:
                     evaluationRationale.productChangesApplied ||
-                    'V1 (chỉ màu) → V2 (đa kênh + GRAY + bàn giao 4/4)',
+                    'V1 chỉ màu → V2 đa kênh',
                 },
                 {
                   step: '6. Kết quả thử thật',
-                  val: `${thinkAloudSessions.filter((s) => s.purpose === 'ACADEMIC').length} biên bản Think Aloud học thuật`,
+                  val: `${thinkAloudSessions.filter((s) => s.purpose === 'ACADEMIC').length} biên bản Think Aloud`,
                 },
               ].map((node) => (
                 <div key={node.step} className="vigil-card-elevated p-3 space-y-1">
-                  <div className="font-bold text-cyan-700 dark:text-cyan-300">{node.step}</div>
+                  <div className="font-bold ">{node.step}</div>
                   <div className="text-[var(--vigil-text-muted)] leading-snug">{node.val}</div>
                 </div>
               ))}
             </div>
-          </div>
-        </div>
+          </Disclosure>
+        </TabPanel>
       )}
 
       {/* TAB 3: TEAM IDEATION KANBAN / AFFINITY MAP (Draft vs Complete, Edit, Move Cluster, Roles & Votes) */}
       {activeTab === 'KANBAN' && (
-        <div className="space-y-5">
-          {/* Live Real Stats Header */}
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <div className="vigil-card p-3.5">
-              <div className="text-xs text-[var(--vigil-text-muted)]">Ý tưởng học thuật hoàn chỉnh</div>
-              <div className="mt-1 font-mono-tabular text-2xl font-bold text-cyan-600 dark:text-cyan-400">
-                {completeAcademicIdeas.length}
-                <span className="ml-1 text-xs font-normal text-[var(--vigil-text-muted)]">/ 40 mục tiêu</span>
+        <TabPanel idPrefix="idea" id="KANBAN" active>
+          <dl className="vigil-card grid grid-cols-3 divide-x divide-[var(--vigil-border-subtle)] py-4 text-center">
+            {(
+              [
+                [`${completeAcademicIdeas.length}/40`, 'ý hoàn chỉnh'],
+                [`${membersMeetingTarget}/8`, 'người đủ 5 ý'],
+                [`${activeClusterCount}/${IDEATION_CLUSTERS.length}`, 'cụm có ý'],
+              ] as const
+            ).map(([v, k]) => (
+              <div key={k} className="flex flex-col-reverse px-2">
+                <dt className="text-xs text-[var(--vigil-text-muted)] sm:text-sm">{k}</dt>
+                <dd className="vigil-display text-3xl font-semibold">{v}</dd>
               </div>
-              <div className="mt-1 text-[0.75rem] text-[var(--vigil-text-muted)]">
-                Nháp (chưa tính): {draftAcademicIdeas.length}
-                {qaIdeasCount > 0 ? ` · QA (loại): ${qaIdeasCount}` : ''}
-              </div>
-            </div>
-            <div className="vigil-card p-3.5">
-              <div className="text-xs text-[var(--vigil-text-muted)]">Cụm Affinity Map (cấu trúc app)</div>
-              <div className="mt-1 font-mono-tabular text-2xl font-bold">
-                {activeClusterCount} / {IDEATION_CLUSTERS.length}
-              </div>
-              <div className="mt-1 text-[0.75rem] text-[var(--vigil-text-muted)]">
-                5 cụm gợi ý của app (khác chỉ tiêu cá nhân đề gốc)
-              </div>
-            </div>
-            <div className="vigil-card p-3.5">
-              <div className="text-xs text-[var(--vigil-text-muted)]">Thành viên đạt ≥ 5 ý hoàn chỉnh</div>
-              <div className="mt-1 font-mono-tabular text-2xl font-bold text-emerald-600 dark:text-emerald-400">
-                {membersMeetingTarget} / 8
-              </div>
-              <div className="mt-1 text-[0.75rem] text-[var(--vigil-text-muted)]">
-                Chỉ tính ý đủ tên + tạo hình + cơ chế tâm lý
-              </div>
-            </div>
-            <div className="vigil-card p-3.5 flex flex-col justify-between">
-              <div className="text-xs text-[var(--vigil-text-muted)]">Trung thực dữ liệu</div>
-              <div className="mt-1">
-                <ProvenanceBadge provenance="USER_INPUT" compact />
-              </div>
-              <p className="mt-1 text-[0.75rem] text-[var(--vigil-text-muted)]">
-                Loại bản ghi QA/DEMO &amp; nháp khỏi chỉ tiêu
-              </p>
-            </div>
-          </div>
+            ))}
+          </dl>
+          {(draftAcademicIdeas.length > 0 || qaIdeasCount > 0) && (
+            <p className="text-sm text-[var(--vigil-text-muted)]">
+              Không tính: {draftAcademicIdeas.length} nháp, {qaIdeasCount} QA.
+            </p>
+          )}
 
-          {/* 8 Members Tracker with Roles, Individual Votes & Contribution Notes */}
-          <div className="vigil-card p-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs font-bold">
-                <Users className="h-4 w-4 text-cyan-500" aria-hidden="true" />
-                Đóng góp cá nhân, vai trò &amp; phiếu biểu quyết 8 thành viên Nhóm 07 (≥ 5 ý hoàn chỉnh/người)
-              </div>
-              <button
-                type="button"
-                onClick={() => setEditingMembers((v) => !v)}
-                className="text-xs font-semibold text-cyan-600 dark:text-cyan-400 hover:underline"
-              >
-                {editingMembers ? 'Xong chỉnh sửa hồ sơ thành viên' : 'Sửa tên, vai trò & phiếu cá nhân'}
-              </button>
-            </div>
+          <Disclosure title="8 thành viên" hint={`${membersMeetingTarget}/8 đủ 5 ý`}>
+            <button
+              type="button"
+              onClick={() => setEditingMembers((v) => !v)}
+              className="mb-3 min-h-11 rounded-lg border border-[var(--vigil-border)] px-4 text-sm font-semibold hover:bg-slate-500/10"
+            >
+              {editingMembers ? 'Xong' : 'Sửa tên, vai trò, phiếu'}
+            </button>
 
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
               {memberCounts.map((m) => (
@@ -852,7 +719,7 @@ export const IdeationPage: React.FC = () => {
                         aria-label={`Tên ${m.id}`}
                         value={m.name}
                         onChange={(e) => updateTeamMember(m.id, { name: e.target.value })}
-                        placeholder="Họ tên thành viên..."
+                        placeholder="Họ tên"
                         className="w-full rounded border border-[var(--vigil-border)] bg-[var(--vigil-surface)] px-2 py-1 text-xs"
                       />
                       <input
@@ -860,7 +727,7 @@ export const IdeationPage: React.FC = () => {
                         aria-label={`Vai trò của ${m.name}`}
                         value={m.role}
                         onChange={(e) => updateTeamMember(m.id, { role: e.target.value })}
-                        placeholder="Vai trò (VD: Nhóm trưởng / Think Aloud)..."
+                        placeholder="Vai trò"
                         className="w-full rounded border border-[var(--vigil-border)] bg-[var(--vigil-surface)] px-2 py-1 text-xs"
                       />
                       <input
@@ -868,7 +735,7 @@ export const IdeationPage: React.FC = () => {
                         aria-label={`Phiếu biểu quyết cá nhân của ${m.name}`}
                         value={m.individualVote}
                         onChange={(e) => updateTeamMember(m.id, { individualVote: e.target.value })}
-                        placeholder="Phiếu chọn phương án..."
+                        placeholder="Phiếu chọn"
                         className="w-full rounded border border-[var(--vigil-border)] bg-[var(--vigil-surface)] px-2 py-1 text-xs"
                       />
                       <input
@@ -876,7 +743,7 @@ export const IdeationPage: React.FC = () => {
                         aria-label={`Ghi chú đóng góp của ${m.name}`}
                         value={m.contributionNote}
                         onChange={(e) => updateTeamMember(m.id, { contributionNote: e.target.value })}
-                        placeholder="Đóng góp cụ thể..."
+                        placeholder="Đóng góp"
                         className="w-full rounded border border-[var(--vigil-border)] bg-[var(--vigil-surface)] px-2 py-1 text-xs"
                       />
                     </div>
@@ -897,7 +764,7 @@ export const IdeationPage: React.FC = () => {
                   )}
                   <div className="flex items-center justify-between font-mono-tabular text-[0.75rem] pt-1 border-t border-[var(--vigil-border-subtle)]">
                     <span className="text-[var(--vigil-text-muted)]">
-                      Hoàn chỉnh{m.draftCount > 0 ? ` (+${m.draftCount} nháp)` : ''}:
+                      Ý hoàn chỉnh{m.draftCount > 0 ? ` (+${m.draftCount} nháp)` : ''}
                     </span>
                     <span className={m.completeCount >= 5 ? 'font-bold text-emerald-500' : 'font-bold'}>
                       {m.completeCount} / 5
@@ -906,14 +773,14 @@ export const IdeationPage: React.FC = () => {
                 </div>
               ))}
             </div>
-          </div>
+          </Disclosure>
 
           {/* Add New Idea Form (Draft allowed, complete requires creative + psych mechanisms) */}
           <form onSubmit={handleAddIdea} className="vigil-card p-5 space-y-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-sm font-bold">
                 <Lightbulb className="h-4 w-4 text-amber-500" aria-hidden="true" />
-                Nhập ý tưởng mới của thành viên (Cho phép lưu nháp; chỉ tính hoàn chỉnh khi đủ 3 trường)
+                Thêm ý tưởng
               </div>
               <label className="inline-flex items-center gap-1.5 text-xs">
                 <span className="text-[var(--vigil-text-muted)]">Mục đích:</span>
@@ -935,7 +802,7 @@ export const IdeationPage: React.FC = () => {
                 <select
                   value={selectedMemberId}
                   onChange={(e) => setSelectedMemberId(e.target.value)}
-                  className="w-full rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-3 py-2"
+                  className="w-full min-h-11 rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-3 py-2 text-sm"
                 >
                   {teamMembers.map((m) => (
                     <option key={m.id} value={m.id}>
@@ -946,11 +813,11 @@ export const IdeationPage: React.FC = () => {
               </label>
 
               <label className="space-y-1">
-                <span className="font-semibold">Cụm Affinity Map (5 cụm gợi ý)</span>
+                <span className="font-semibold">Cụm</span>
                 <select
                   value={selectedCluster}
                   onChange={(e) => setSelectedCluster(e.target.value as IdeationClusterId)}
-                  className="w-full rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-3 py-2"
+                  className="w-full min-h-11 rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-3 py-2 text-sm"
                 >
                   {IDEATION_CLUSTERS.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -961,57 +828,57 @@ export const IdeationPage: React.FC = () => {
               </label>
 
               <label className="space-y-1 lg:col-span-2">
-                <span className="font-semibold">Nội dung ý tưởng *</span>
+                <span className="font-semibold">Ý tưởng</span>
                 <input
                   type="text"
                   required
                   value={ideaTitle}
                   onChange={(e) => setIdeaTitle(e.target.value)}
-                  placeholder="VD: Cảnh báo nhẹ kèm thanh giải thích nguyên nhân thay vì nhấp nháy..."
-                  className="w-full rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-3 py-2"
+                  placeholder="VD: Cảnh báo nhẹ kèm thanh giải thích"
+                  className="w-full min-h-11 rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-3 py-2 text-sm"
                 />
               </label>
             </div>
 
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4 text-xs">
               <label className="space-y-1">
-                <span className="font-semibold">Cách tạo hình ảnh mới (Bắt buộc để hoàn chỉnh)</span>
+                <span className="font-semibold">Cách tạo hình ảnh mới</span>
                 <input
                   type="text"
                   value={creativeMech}
                   onChange={(e) => setCreativeMech(e.target.value)}
-                  placeholder="VD: Chắp ghép / Đảo ngược chức năng..."
-                  className="w-full rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-3 py-2"
+                  placeholder="VD: Chắp ghép / Đảo ngược"
+                  className="w-full min-h-11 rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-3 py-2 text-sm"
                 />
               </label>
               <label className="space-y-1">
-                <span className="font-semibold">Cơ chế tâm lý (Bắt buộc để hoàn chỉnh)</span>
+                <span className="font-semibold">Cơ chế tâm lý</span>
                 <input
                   type="text"
                   value={psychMech}
                   onChange={(e) => setPsychMech(e.target.value)}
-                  placeholder="VD: Giảm Alarm Fatigue, giữ hoạt hóa tối ưu..."
-                  className="w-full rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-3 py-2"
+                  placeholder="VD: Giảm Alarm Fatigue"
+                  className="w-full min-h-11 rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-3 py-2 text-sm"
                 />
               </label>
               <label className="space-y-1">
-                <span className="font-semibold">Nhãn SCAMPER / TRIZ (tùy chọn)</span>
+                <span className="font-semibold">Nhãn SCAMPER / TRIZ</span>
                 <input
                   type="text"
                   value={scamperTag}
                   onChange={(e) => setScamperTag(e.target.value)}
-                  placeholder="VD: SCAMPER-R, TRIZ Vật lý..."
-                  className="w-full rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-3 py-2"
+                  placeholder="Không bắt buộc"
+                  className="w-full min-h-11 rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-3 py-2 text-sm"
                 />
               </label>
               <label className="space-y-1">
-                <span className="font-semibold">Liên kết quyết định / thay đổi (tùy chọn)</span>
+                <span className="font-semibold">Dẫn tới thay đổi</span>
                 <input
                   type="text"
                   value={linkedDecision}
                   onChange={(e) => setLinkedDecision(e.target.value)}
-                  placeholder="VD: Đưa vào Prototype V2..."
-                  className="w-full rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-3 py-2"
+                  placeholder="Không bắt buộc"
+                  className="w-full min-h-11 rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-3 py-2 text-sm"
                 />
               </label>
             </div>
@@ -1019,17 +886,16 @@ export const IdeationPage: React.FC = () => {
             <div className="flex flex-wrap items-center gap-3">
               <button
                 type="submit"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-600 px-4 py-2 text-xs font-bold text-white hover:bg-cyan-500 dark:bg-cyan-500 dark:text-slate-950"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-600 min-h-11 px-4 py-2 text-sm font-semibold text-white hover:bg-cyan-500 dark:bg-cyan-500 dark:text-slate-950"
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
                 {creativeMech.trim() && psychMech.trim()
                   ? 'Thêm ý tưởng hoàn chỉnh vào cụm'
-                  : 'Lưu dưới dạng Bản nháp (chưa tính chỉ tiêu)'}
+                  : 'Lưu dưới dạng Bản nháp'}
               </button>
               {(!creativeMech.trim() || !psychMech.trim()) && (
-                <span className="text-xs text-amber-700 dark:text-amber-300">
-                  Thiếu &ldquo;Cách tạo hình&rdquo; hoặc &ldquo;Cơ chế tâm lý&rdquo; → sẽ lưu là Bản
-                  nháp và không tính vào tiến độ 40 ý.
+                <span className="text-sm text-[var(--vigil-text-muted)]">
+                  Điền đủ cách tạo hình và cơ chế tâm lý mới được tính.
                 </span>
               )}
             </div>
@@ -1048,19 +914,18 @@ export const IdeationPage: React.FC = () => {
                         Cụm {cluster.number}
                       </span>
                       <span className="rounded bg-slate-500/15 px-2 py-0.5 font-mono-tabular text-[0.75rem] font-bold">
-                        {completeInCluster} hoàn chỉnh
+                        {completeInCluster}
                       </span>
                     </div>
-                    <h4 className="mt-0.5 text-sm font-bold">{cluster.title}</h4>
-                    <p className="mt-1 text-[0.75rem] text-[var(--vigil-text-muted)]">
-                      {cluster.description}
-                    </p>
+                    <h3 className="mt-0.5 text-sm font-bold" title={cluster.description}>
+                      {cluster.title}
+                    </h3>
                   </div>
 
                   <div className="flex-1 space-y-2.5">
                     {items.length === 0 ? (
                       <div className="rounded-lg border border-dashed border-[var(--vigil-border)] p-3 text-center text-[0.75rem] text-[var(--vigil-text-muted)]">
-                        Chưa có ý tưởng nào trong cụm này.
+                        Chưa có ý
                       </div>
                     ) : (
                       items.map((idea) => {
@@ -1071,9 +936,9 @@ export const IdeationPage: React.FC = () => {
                             key={idea.id}
                             className={`rounded-lg border p-2.5 text-xs space-y-1.5 ${
                               idea.purpose === 'QA'
-                                ? 'border-amber-500/40 bg-amber-500/6'
+                                ? 'border-dashed border-[var(--vigil-border)]'
                                 : !complete
-                                  ? 'border-dashed border-amber-500/50 bg-[var(--vigil-surface-elevated)]'
+                                  ? 'border-dashed border-[var(--vigil-text-muted)] bg-[var(--vigil-surface-elevated)]'
                                   : 'border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)]'
                             }`}
                           >
@@ -1124,7 +989,7 @@ export const IdeationPage: React.FC = () => {
                                 >
                                   {IDEATION_CLUSTERS.map((c) => (
                                     <option key={c.id} value={c.id}>
-                                      Chuyển sang Cụm {c.number}: {c.title}
+                                      Cụm {c.number}: {c.title}
                                     </option>
                                   ))}
                                 </select>
@@ -1178,18 +1043,18 @@ export const IdeationPage: React.FC = () => {
                                   )}
                                   {idea.purpose === 'QA' && (
                                     <span className="rounded bg-slate-500/20 px-1.5 py-0.5 text-[0.75rem] font-bold text-slate-700 dark:text-slate-300">
-                                      QA (không tính minh chứng)
+                                      QA · không tính
                                     </span>
                                   )}
                                 </div>
 
                                 <div className="text-[0.75rem] text-[var(--vigil-text-muted)]">
-                                  <strong>Tác giả:</strong> {idea.memberName}
+                                  {idea.memberName}
                                 </div>
                                 <div className="text-[0.75rem] text-cyan-700 dark:text-cyan-300">
                                   <strong>Tạo hình:</strong>{' '}
                                   {idea.creativeMechanism || (
-                                    <span className="italic text-amber-600 dark:text-amber-300">
+                                    <span className="italic">
                                       Chưa điền
                                     </span>
                                   )}
@@ -1197,7 +1062,7 @@ export const IdeationPage: React.FC = () => {
                                 <div className="text-[0.75rem] text-emerald-700 dark:text-emerald-300">
                                   <strong>Cơ chế tâm lý:</strong>{' '}
                                   {idea.psychologyMechanism || (
-                                    <span className="italic text-amber-600 dark:text-amber-300">
+                                    <span className="italic">
                                       Chưa điền
                                     </span>
                                   )}
@@ -1231,22 +1096,21 @@ export const IdeationPage: React.FC = () => {
               );
             })}
           </div>
-        </div>
+        </TabPanel>
       )}
 
       {/* TAB 4: EVALUATION MATRIX (NULL default scores, compute total ONLY when 4/4 scored!) */}
       {activeTab === 'MATRIX' && (
-        <div className="space-y-5">
+        <TabPanel idPrefix="idea" id="MATRIX" active>
           <div className="vigil-card p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-base font-bold">
-                  Ma trận đánh giá &amp; lựa chọn phương án (Thang điểm 1–3 · Mặc định chưa chấm)
+                  Chấm phương án
                 </h3>
                 <p className="text-sm text-[var(--vigil-text-muted)]">
-                  Phương án mới khởi tạo điểm <strong>trống (null)</strong> — KHÔNG tự điền 2/3 hay
-                  tổng 8/12. Chỉ tính tổng (/12) sau khi chủ động chấm đủ cả 4 tiêu chí.
-                  {qaOptionsCount > 0 ? ` (${qaOptionsCount} phương án QA không tính minh chứng)` : ''}
+                  1–3 điểm mỗi tiêu chí. Chấm đủ 4 mới có tổng.
+                  {qaOptionsCount > 0 ? ` ${qaOptionsCount} phương án QA không tính.` : ''}
                 </p>
               </div>
               <ProvenanceBadge provenance="USER_INPUT" />
@@ -1262,16 +1126,16 @@ export const IdeationPage: React.FC = () => {
                 aria-label="Tên phương án cần đánh giá"
                 value={optName}
                 onChange={(e) => setOptName(e.target.value)}
-                placeholder="Tên phương án (VD: Phương án A – Trạm trực VIGIL đa chỉ báo + bàn giao)"
-                className="md:col-span-4 rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-3 py-2"
+                placeholder="Tên phương án"
+                className="md:col-span-4 min-h-11 rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-3 py-2 text-sm"
               />
               <input
                 type="text"
                 aria-label="Mô tả tóm tắt phương án"
                 value={optDesc}
                 onChange={(e) => setOptDesc(e.target.value)}
-                placeholder="Mô tả tóm tắt phương án..."
-                className="md:col-span-4 rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-3 py-2"
+                placeholder="Mô tả ngắn"
+                className="md:col-span-4 min-h-11 rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-3 py-2 text-sm"
               />
               <select
                 aria-label="Mục đích phương án trong ma trận"
@@ -1293,8 +1157,7 @@ export const IdeationPage: React.FC = () => {
 
             {evaluationOptions.length === 0 ? (
               <div className="rounded-lg border border-dashed border-[var(--vigil-border)] p-6 text-center text-xs text-[var(--vigil-text-muted)]">
-                Chưa có phương án nào trong ma trận đánh giá. Hãy thêm các phương án nhóm thảo luận
-                để chủ động chấm điểm thang 1–3.
+                Chưa có phương án.
               </div>
             ) : (
               <div className="overflow-x-auto">
@@ -1302,11 +1165,11 @@ export const IdeationPage: React.FC = () => {
                   <thead>
                     <tr className="border-b border-[var(--vigil-border)] text-[var(--vigil-text-muted)]">
                       <th className="py-2 pr-3 font-semibold">Phương án</th>
-                      <th className="py-2 px-2 font-semibold text-center">Đúng cơ chế tâm lý (1–3)</th>
-                      <th className="py-2 px-2 font-semibold text-center">Dễ sử dụng (1–3)</th>
-                      <th className="py-2 px-2 font-semibold text-center">Ít báo nhầm/phiền (1–3)</th>
-                      <th className="py-2 px-2 font-semibold text-center">Tính khả thi (1–3)</th>
-                      <th className="py-2 px-2 font-semibold text-center">Tổng (/12)</th>
+                      <th className="py-2 px-2 font-semibold text-center">Đúng tâm lý</th>
+                      <th className="py-2 px-2 font-semibold text-center">Dễ dùng</th>
+                      <th className="py-2 px-2 font-semibold text-center">Ít báo nhầm</th>
+                      <th className="py-2 px-2 font-semibold text-center">Khả thi</th>
+                      <th className="py-2 px-2 font-semibold text-center">Tổng /12</th>
                       <th className="py-2 pl-2 font-semibold text-right">Xóa</th>
                     </tr>
                   </thead>
@@ -1352,7 +1215,7 @@ export const IdeationPage: React.FC = () => {
                                       onClick={() =>
                                         updateEvaluationScore(opt.id, field, isSelected ? null : val)
                                       }
-                                      className={`h-7 w-7 rounded font-mono-tabular font-bold border ${
+                                      className={`h-9 w-9 rounded font-mono-tabular font-bold border ${
                                         isSelected
                                           ? 'border-cyan-500 bg-cyan-500/20 text-cyan-700 dark:text-cyan-200'
                                           : 'border-[var(--vigil-border)] text-[var(--vigil-text-muted)] hover:border-cyan-500/40'
@@ -1398,75 +1261,71 @@ export const IdeationPage: React.FC = () => {
           {/* Decision Rationale, Product Changes & Structured Debates */}
           <div className="vigil-card p-5 space-y-4">
             <h3 className="text-sm font-bold">
-              Biên bản lựa chọn phương án, thay đổi sản phẩm &amp; tranh luận nhóm
+              Biên bản quyết định
             </h3>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 text-xs">
               <label className="space-y-1">
-                <span className="font-semibold">Phương án được lựa chọn</span>
+                <span className="font-semibold">Chọn</span>
                 <input
                   type="text"
                   value={evaluationRationale.selectedOptionName}
                   onChange={(e) =>
                     updateEvaluationRationale({ selectedOptionName: e.target.value })
                   }
-                  placeholder="Nhập tên phương án nhóm thống nhất chọn..."
-                  className="w-full rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-3 py-2"
+                  placeholder="Tên phương án"
+                  className="w-full min-h-11 rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-3 py-2 text-sm"
                 />
               </label>
               <label className="space-y-1">
-                <span className="font-semibold">Phương án gần nhất bị loại</span>
+                <span className="font-semibold">Bị loại</span>
                 <input
                   type="text"
                   value={evaluationRationale.closestRejectedOptionName}
                   onChange={(e) =>
                     updateEvaluationRationale({ closestRejectedOptionName: e.target.value })
                   }
-                  placeholder="Nhập tên phương án đối trọng gần nhất..."
-                  className="w-full rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-3 py-2"
+                  placeholder="Tên phương án"
+                  className="w-full min-h-11 rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-3 py-2 text-sm"
                 />
               </label>
               <label className="space-y-1">
-                <span className="font-semibold">Lý do lựa chọn phương án chính</span>
+                <span className="font-semibold">Vì sao chọn</span>
                 <textarea
                   rows={3}
                   value={evaluationRationale.selectionReason}
                   onChange={(e) => updateEvaluationRationale({ selectionReason: e.target.value })}
-                  placeholder="Nêu rõ căn cứ tâm lý học, tính an toàn và kết quả thảo luận nhóm..."
-                  className="w-full rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-3 py-2"
+                  className="w-full min-h-11 rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-3 py-2 text-sm"
                 />
               </label>
               <label className="space-y-1">
-                <span className="font-semibold">Lý do loại phương án gần nhất</span>
+                <span className="font-semibold">Vì sao loại</span>
                 <textarea
                   rows={3}
                   value={evaluationRationale.rejectionReason}
                   onChange={(e) => updateEvaluationRationale({ rejectionReason: e.target.value })}
-                  placeholder="Điểm yếu về báo nhầm, chi phí, hoặc tính an toàn của phương án bị loại..."
-                  className="w-full rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-3 py-2"
+                  className="w-full min-h-11 rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-3 py-2 text-sm"
                 />
               </label>
               <label className="space-y-1">
-                <span className="font-semibold">Thay đổi sản phẩm cụ thể từ quyết định này</span>
+                <span className="font-semibold">Sản phẩm thay đổi gì</span>
                 <textarea
                   rows={2}
                   value={evaluationRationale.productChangesApplied ?? ''}
                   onChange={(e) =>
                     updateEvaluationRationale({ productChangesApplied: e.target.value })
                   }
-                  placeholder="VD: Bỏ rung giật, thêm trạng thái GRAY và quy trình bàn giao 4/4..."
-                  className="w-full rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-3 py-2"
+                  className="w-full min-h-11 rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-3 py-2 text-sm"
                 />
               </label>
               <label className="space-y-1">
-                <span className="font-semibold">Tóm tắt ý kiến khác nhau / phản biện nội bộ</span>
+                <span className="font-semibold">Ý kiến khác</span>
                 <textarea
                   rows={2}
                   value={evaluationRationale.dissentingOpinions}
                   onChange={(e) =>
                     updateEvaluationRationale({ dissentingOpinions: e.target.value })
                   }
-                  placeholder="Ghi nhận trung thực ý kiến tranh luận và cách nhóm dung hòa..."
-                  className="w-full rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-3 py-2"
+                  className="w-full min-h-11 rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-3 py-2 text-sm"
                 />
               </label>
             </div>
@@ -1475,7 +1334,7 @@ export const IdeationPage: React.FC = () => {
             <div className="pt-3 border-t border-[var(--vigil-border)] space-y-3 text-xs">
               <div className="flex items-center gap-1.5 font-bold">
                 <MessageSquare className="h-4 w-4 text-cyan-500" aria-hidden="true" />
-                Nhật ký tranh luận thiết kế trong nhóm ({(evaluationRationale.debates ?? []).length})
+                Tranh luận trong nhóm ({(evaluationRationale.debates ?? []).length})
               </div>
               <form onSubmit={handleAddDebate} className="grid grid-cols-1 gap-2 md:grid-cols-4">
                 <input
@@ -1484,7 +1343,7 @@ export const IdeationPage: React.FC = () => {
                   aria-label="Chủ đề tranh luận"
                   value={debateTopic}
                   onChange={(e) => setDebateTopic(e.target.value)}
-                  placeholder="Chủ đề tranh luận (VD: Có nên bật âm mặc định?)..."
+                  placeholder="Chủ đề"
                   className="rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-2.5 py-2"
                 />
                 <input
@@ -1492,7 +1351,7 @@ export const IdeationPage: React.FC = () => {
                   aria-label="Quan điểm A"
                   value={debateA}
                   onChange={(e) => setDebateA(e.target.value)}
-                  placeholder="Quan điểm A..."
+                  placeholder="Quan điểm A"
                   className="rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-2.5 py-2"
                 />
                 <input
@@ -1500,7 +1359,7 @@ export const IdeationPage: React.FC = () => {
                   aria-label="Quan điểm B"
                   value={debateB}
                   onChange={(e) => setDebateB(e.target.value)}
-                  placeholder="Quan điểm B..."
+                  placeholder="Quan điểm B"
                   className="rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-2.5 py-2"
                 />
                 <div className="flex gap-1.5">
@@ -1510,7 +1369,7 @@ export const IdeationPage: React.FC = () => {
                     aria-label="Kết luận thống nhất của nhóm"
                     value={debateRes}
                     onChange={(e) => setDebateRes(e.target.value)}
-                    placeholder="Kết luận thống nhất..."
+                    placeholder="Kết luận"
                     className="flex-1 rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-2.5 py-2"
                   />
                   <button
@@ -1552,7 +1411,7 @@ export const IdeationPage: React.FC = () => {
               )}
             </div>
           </div>
-        </div>
+        </TabPanel>
       )}
     </div>
   );

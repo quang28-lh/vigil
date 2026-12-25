@@ -2,11 +2,11 @@ import React, { useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeftRight,
+  Check,
   CheckCircle2,
   ClipboardCheck,
   Coffee,
   PhoneCall,
-  ShieldAlert,
   UserCheck,
   Users,
   XCircle,
@@ -18,13 +18,13 @@ import type { HandoverStage } from '../types/vigil';
 import { ProvenanceBadge } from '../components/common/ProvenanceBadge';
 
 const PIPELINE_STEPS: { stage: HandoverStage; label: string }[] = [
-  { stage: 'RISK_DETECTED', label: '1. Phát hiện nguy cơ' },
-  { stage: 'SUPPORT_REQUESTED', label: '2. Yêu cầu hỗ trợ' },
-  { stage: 'AWAITING_PEER', label: '3. Chờ đồng nghiệp xác nhận' },
-  { stage: 'CHECKLIST_IN_PROGRESS', label: '4. Kiểm tra checklist 4/4' },
-  { stage: 'HANDOVER_COMPLETED', label: '5. Đã bàn giao vị trí' },
-  { stage: 'RESTING', label: '6. Nghỉ ngơi phục hồi' },
-  { stage: 'READINESS_CHECK', label: '7. Đánh giá lại & quay lại' },
+  { stage: 'RISK_DETECTED', label: 'Phát hiện' },
+  { stage: 'SUPPORT_REQUESTED', label: 'Yêu cầu' },
+  { stage: 'AWAITING_PEER', label: 'Chờ nhận' },
+  { stage: 'CHECKLIST_IN_PROGRESS', label: 'Kiểm tra' },
+  { stage: 'HANDOVER_COMPLETED', label: 'Đã giao' },
+  { stage: 'RESTING', label: 'Nghỉ' },
+  { stage: 'READINESS_CHECK', label: 'Quay lại' },
 ];
 
 const READINESS_LABELS: Record<number, string> = {
@@ -103,45 +103,39 @@ export const HandoverPage: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      {/* Local prototype safety boundary notice */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--vigil-border)] bg-[var(--vigil-surface)] px-4 py-3 text-xs">
-        <div className="flex items-center gap-2">
-          <ShieldAlert className="h-4 w-4 text-cyan-500 shrink-0" aria-hidden="true" />
-          <span>
-            <strong>Máy trạng thái bàn giao &amp; nghỉ thống nhất:</strong> Không kết nối thiết bị
-            công nghiệp thật, không gửi thông báo ngoài mạng, và{' '}
-            <strong>không bao giờ tự đánh dấu hoàn thành</strong> hay cho quay lại ca ở mức 1–2/5.
-          </span>
-        </div>
-
-        {/* Dual-Role Simulator Switcher */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-[var(--vigil-text-muted)]">
+          Bản mẫu trên một máy, không gửi thông báo ra ngoài.
+        </p>
         <div className="flex items-center gap-1 rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] p-1">
           <button
             type="button"
+            aria-pressed={handoverRole === 'OPERATOR'}
             onClick={() => setHandoverRole('OPERATOR')}
-            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+            className={`inline-flex items-center gap-1.5 min-h-11 rounded-md px-3.5 text-sm font-semibold transition-colors ${
               handoverRole === 'OPERATOR'
-                ? 'bg-cyan-600 text-white dark:bg-cyan-500 dark:text-slate-950'
+                ? 'bg-[var(--vigil-text)] text-[var(--vigil-surface)]'
                 : 'text-[var(--vigil-text-muted)] hover:text-[var(--vigil-text)]'
             }`}
           >
             <Users className="h-3.5 w-3.5" aria-hidden="true" />
-            Góc nhìn: Nhân viên trực
+            Nhân viên trực
           </button>
           <button
             type="button"
+            aria-pressed={handoverRole === 'SUPERVISOR'}
             onClick={() => setHandoverRole('SUPERVISOR')}
-            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+            className={`inline-flex items-center gap-1.5 min-h-11 rounded-md px-3.5 text-sm font-semibold transition-colors ${
               handoverRole === 'SUPERVISOR'
-                ? 'bg-[#BD1933] text-white'
+                ? 'bg-[var(--vigil-text)] text-[var(--vigil-surface)]'
                 : 'text-[var(--vigil-text-muted)] hover:text-[var(--vigil-text)]'
             }`}
           >
             <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Góc nhìn: Người điều hành / Đồng nghiệp</span>
+            <span>Đồng nghiệp</span>
             {activeHandover?.stage === 'AWAITING_PEER' && handoverRole !== 'SUPERVISOR' && (
-              <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[0.75rem] font-bold text-amber-700 dark:text-amber-300">
-                1 chờ nhận
+              <span className="rounded bg-slate-500/25 px-1.5 py-0.5 text-xs font-bold">
+                1<span className="sr-only"> phiếu chờ nhận</span>
               </span>
             )}
           </button>
@@ -149,32 +143,45 @@ export const HandoverPage: React.FC = () => {
       </div>
 
       {/* 7-Stage Handover Flow Bar */}
-      <div className="vigil-card p-4">
-        <div className="text-xs font-bold text-[var(--vigil-text-muted)] mb-3">
-          Chu trình bàn giao – nghỉ – đánh giá lại (kèm nhánh nghỉ thêm / điều hành &amp; hủy có lý do)
-        </div>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-7">
-          {PIPELINE_STEPS.map((step, index) => {
-            const stepNum = index + 1;
-            const isCompleted = currentRank > stepNum;
-            const isCurrent = currentRank === stepNum;
-            return (
-              <div
-                key={step.stage}
-                className={`rounded-lg border px-2.5 py-2 text-xs font-medium leading-snug ${
-                  isCurrent
-                    ? 'border-cyan-500 bg-cyan-500/15 text-cyan-700 dark:text-cyan-200 font-bold'
-                    : isCompleted
-                      ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-                      : 'border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] text-[var(--vigil-text-muted)]'
+      <ol className="vigil-card grid grid-cols-7 gap-1 px-2 py-4 sm:px-5" aria-label="7 bước bàn giao">
+        {PIPELINE_STEPS.map((step, index) => {
+          const stepNum = index + 1;
+          const isCompleted = currentRank > stepNum;
+          const isCurrent = currentRank === stepNum;
+          return (
+            <li
+              key={step.stage}
+              aria-current={isCurrent ? 'step' : undefined}
+              className="relative flex flex-col items-center gap-1.5 text-center"
+            >
+              {index > 0 && (
+                <span
+                  className={`absolute right-1/2 top-4 -z-0 h-0.5 w-full ${
+                    currentRank >= stepNum ? 'bg-[var(--vigil-text)]' : 'bg-[var(--vigil-border)]'
+                  }`}
+                  aria-hidden="true"
+                />
+              )}
+              <span
+                className={`relative z-10 flex h-8 w-8 items-center justify-center rounded-full border-2 text-sm font-bold ${
+                  isCurrent || isCompleted
+                    ? 'border-[var(--vigil-text)] bg-[var(--vigil-text)] text-[var(--vigil-surface)]'
+                    : 'border-[var(--vigil-border)] bg-[var(--vigil-surface)] text-[var(--vigil-text-muted)]'
+                }`}
+              >
+                {isCompleted ? <Check className="h-4 w-4" aria-label="xong" /> : stepNum}
+              </span>
+              <span
+                className={`text-xs leading-tight sm:text-sm ${
+                  isCurrent ? 'font-bold' : 'text-[var(--vigil-text-muted)]'
                 }`}
               >
                 {step.label}
-              </div>
-            );
-          })}
-        </div>
-      </div>
+              </span>
+            </li>
+          );
+        })}
+      </ol>
 
       {/* Main Interactive Area */}
       <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-12">
@@ -183,43 +190,43 @@ export const HandoverPage: React.FC = () => {
             <div className="flex items-center gap-2.5">
               <ArrowLeftRight className="h-5 w-5 text-cyan-500" aria-hidden="true" />
               <div>
-                <h2 className="text-base font-bold">Tạo yêu cầu hỗ trợ &amp; bàn giao ca trực</h2>
+                <h2 className="text-base font-bold">Yêu cầu bàn giao</h2>
                 <p className="text-sm text-[var(--vigil-text-muted)]">
-                  Trạng thái giám sát hiện tại: <strong>{alertEvaluation.level}</strong> –{' '}
+                  Hiện tại: <strong>{alertEvaluation.level}</strong> –{' '}
                   {alertEvaluation.title}
                 </p>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-xs">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-sm">
               <label className="space-y-1">
-                <span className="font-semibold">Nhân viên đang trực</span>
+                <span className="font-semibold">Người trực</span>
                 <input
                   type="text"
                   value={operatorName}
                   onChange={(e) => setOperatorName(e.target.value)}
-                  className="w-full rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-3 py-2"
+                  className="w-full min-h-11 rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-3 py-2 text-sm"
                 />
               </label>
               <label className="space-y-1">
-                <span className="font-semibold">Vị trí / Trạm trực</span>
+                <span className="font-semibold">Vị trí</span>
                 <input
                   type="text"
                   value={stationName}
                   onChange={(e) => setStationName(e.target.value)}
-                  className="w-full rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-3 py-2"
+                  className="w-full min-h-11 rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-3 py-2 text-sm"
                 />
               </label>
             </div>
 
-            <label className="block space-y-1 text-xs">
-              <span className="font-semibold">Lý do yêu cầu hỗ trợ / bàn giao</span>
+            <label className="block space-y-1 text-sm">
+              <span className="font-semibold">Lý do</span>
               <input
                 type="text"
                 value={triggerNote}
                 onChange={(e) => setTriggerNote(e.target.value)}
-                placeholder="VD: Có dấu hiệu mệt mỏi / Cảnh báo RED — cần đồng nghiệp thay ca 15 phút để nghỉ."
-                className="w-full rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-3 py-2"
+                placeholder="VD: Mệt, cần thay 15 phút"
+                className="w-full min-h-11 rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-3 py-2 text-sm"
               />
             </label>
 
@@ -233,7 +240,7 @@ export const HandoverPage: React.FC = () => {
                   stationName,
                 )
               }
-              className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-red-500"
+              className="vigil-btn-primary gap-2"
             >
               <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />
               Gửi yêu cầu hỗ trợ bàn giao
@@ -244,13 +251,13 @@ export const HandoverPage: React.FC = () => {
             <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[var(--vigil-border)] pb-3.5">
               <div>
                 <div className="flex items-center gap-2">
-                  <h2 className="text-base font-bold">Phiếu bàn giao đang hoạt động</h2>
+                  <h2 className="text-base font-bold">Phiếu bàn giao</h2>
                   <ProvenanceBadge provenance={activeHandover.provenance} compact />
                 </div>
                 <p className="mt-1 text-sm text-[var(--vigil-text-muted)]">
                   {activeHandover.operatorName} · {activeHandover.stationName}
                 </p>
-                <p className="mt-0.5 text-sm text-amber-700 dark:text-amber-300">
+                <p className="mt-0.5 text-sm text-[var(--vigil-text-muted)]">
                   Lý do: {activeHandover.triggerReason}
                 </p>
               </div>
@@ -260,18 +267,18 @@ export const HandoverPage: React.FC = () => {
                   setCancelOpen((v) => !v);
                   setCancelError(null);
                 }}
-                className="inline-flex items-center gap-1 rounded-lg border border-[var(--vigil-border)] px-3 py-1.5 text-xs text-[var(--vigil-text-muted)] hover:bg-slate-500/10"
+                className="inline-flex items-center gap-1 rounded-lg border border-[var(--vigil-border)] min-h-11 px-3.5 text-sm text-[var(--vigil-text-muted)] hover:bg-slate-500/10"
               >
                 <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                Hủy có lý do
+                Hủy phiếu
               </button>
             </div>
 
             {/* Cancel-with-reason inline panel */}
             {cancelOpen && (
-              <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 space-y-2.5 text-xs">
-                <div className="font-bold text-amber-900 dark:text-amber-300">
-                  Xác nhận hủy phiếu bàn giao (bắt buộc nêu lý do để lưu lịch sử minh bạch)
+              <div className="rounded-xl border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] p-4 space-y-2.5 text-sm">
+                <div className="font-bold">
+                  Vì sao hủy? (bắt buộc)
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <input
@@ -282,15 +289,15 @@ export const HandoverPage: React.FC = () => {
                       setCancelReasonInput(e.target.value);
                       setCancelError(null);
                     }}
-                    placeholder="VD: Điều hành chuyển ca sang kíp khác / Bấm nhầm trong lúc thử..."
+                    placeholder="VD: Bấm nhầm"
                     className="flex-1 min-w-[220px] rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface)] px-3 py-2"
                   />
                   <button
                     type="button"
                     onClick={handleConfirmCancel}
-                    className="rounded-lg bg-amber-600 px-3.5 py-2 font-bold text-white hover:bg-amber-500"
+                    className="vigil-btn-primary inline-flex min-h-11 items-center gap-2 rounded-lg px-4 text-sm font-semibold"
                   >
-                    Xác nhận hủy phiếu
+                    Xác nhận hủy
                   </button>
                   <button
                     type="button"
@@ -309,36 +316,31 @@ export const HandoverPage: React.FC = () => {
             {/* STAGE: AWAITING PEER */}
             {activeHandover.stage === 'AWAITING_PEER' && (
               <div className="space-y-4">
-                <div className="rounded-xl border border-amber-500/45 bg-amber-500/10 p-4 space-y-2">
-                  <div className="flex items-center gap-2 text-sm font-bold text-amber-800 dark:text-amber-300">
+                <div className="rounded-xl border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] p-4 space-y-2">
+                  <div className="flex items-center gap-2 text-sm font-bold">
                     <PhoneCall className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    Đang chờ đồng nghiệp / người điều hành xác nhận tiếp nhận
+                    Đang chờ người nhận ca
                   </div>
                   <p className="text-sm leading-relaxed text-[var(--vigil-text)]">
-                    Chưa có người tiếp nhận nhiệm vụ. Hệ thống tuyệt đối{' '}
-                    <strong>không tự động đánh dấu hoàn thành bàn giao</strong> và chặn mở màn hình
-                    nghỉ toàn màn hình khi chưa có người thay thế hợp lệ.
+                    Giữ vị trí cho đến khi có người nhận. Hệ thống không tự xác nhận thay.
                   </p>
                 </div>
 
                 {handoverRole === 'OPERATOR' ? (
                   <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-cyan-500/35 bg-cyan-500/8 p-3.5 text-xs">
-                    <span>
-                      Để mô phỏng đồng nghiệp xác nhận yêu cầu này trong bản mẫu, hãy chuyển sang
-                      góc nhìn <strong>Người điều hành / Đồng nghiệp</strong>.
-                    </span>
+                    <span className="text-sm">Đóng vai đồng nghiệp để nhận phiếu này.</span>
                     <button
                       type="button"
                       onClick={() => setHandoverRole('SUPERVISOR')}
-                      className="rounded-lg bg-[#BD1933] px-3 py-1.5 font-semibold text-white hover:bg-[#a1152b]"
+                      className="vigil-btn-primary inline-flex min-h-11 items-center gap-2 rounded-lg px-4 text-sm font-semibold"
                     >
                       Chuyển sang góc nhìn Đồng nghiệp →
                     </button>
                   </div>
                 ) : (
-                  <div className="rounded-xl border border-[#BD1933]/40 bg-[#BD1933]/8 p-4 space-y-3">
-                    <div className="text-xs font-bold text-[#BD1933] dark:text-rose-300">
-                      BẢNG TIẾP NHẬN – NGƯỜI ĐIỀU HÀNH / ĐỒNG NGHIỆP
+                  <div className="rounded-xl border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] p-4 space-y-3">
+                    <div className="text-sm font-bold">
+                      Người nhận ca
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <input
@@ -346,14 +348,14 @@ export const HandoverPage: React.FC = () => {
                         aria-label="Họ tên người tiếp nhận bàn giao"
                         value={peerNameInput}
                         onChange={(e) => setPeerNameInput(e.target.value)}
-                        placeholder="Nhập họ tên người tiếp nhận..."
+                        placeholder="Họ tên"
                         className="flex-1 min-w-[220px] rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface)] px-3 py-2 text-xs"
                       />
                       <button
                         type="button"
                         onClick={() => peerAcceptHandover(peerNameInput)}
                         disabled={!peerNameInput.trim()}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-500 disabled:opacity-45"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 min-h-11 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-500 disabled:opacity-45"
                       >
                         <UserCheck className="h-4 w-4" aria-hidden="true" />
                         Xác nhận tiếp nhận bàn giao
@@ -371,7 +373,7 @@ export const HandoverPage: React.FC = () => {
                 <div className="flex items-center justify-between rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-4 py-2.5 text-xs">
                   <div className="flex items-center gap-2 font-semibold text-emerald-700 dark:text-emerald-300">
                     <UserCheck className="h-4 w-4" aria-hidden="true" />
-                    Người tiếp nhận đã xác nhận: {activeHandover.peerName}
+                    Người nhận: {activeHandover.peerName}
                   </div>
                   <span className="font-mono-tabular text-xs text-[var(--vigil-text-muted)]">
                     {activeHandover.peerAcceptedAt
@@ -385,10 +387,10 @@ export const HandoverPage: React.FC = () => {
                 <div className="space-y-3">
                   <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-[var(--vigil-text-muted)]">
                     <ClipboardCheck className="h-4 w-4 text-cyan-500" aria-hidden="true" />
-                    Danh sách kiểm tra bàn giao bắt buộc (4 hạng mục)
+                    4 mục bắt buộc
                   </div>
 
-                  <div className="space-y-2.5 text-xs">
+                  <div className="space-y-2.5 text-sm">
                     <div className="vigil-card-elevated p-3 space-y-2">
                       <label className="flex items-center gap-2.5 font-semibold cursor-pointer">
                         <input
@@ -400,9 +402,9 @@ export const HandoverPage: React.FC = () => {
                               checklist: { currentStatusConfirmed: e.target.checked },
                             })
                           }
-                          className="h-4 w-4 accent-cyan-500"
+                          className="h-5 w-5 shrink-0 accent-cyan-500"
                         />
-                        <span>1. Xác nhận tình trạng vận hành hiện tại</span>
+                        <span>1. Tình trạng vận hành</span>
                       </label>
                       <input
                         type="text"
@@ -412,8 +414,8 @@ export const HandoverPage: React.FC = () => {
                         onChange={(e) =>
                           updateHandoverDetails({ currentStatusNote: e.target.value })
                         }
-                        placeholder="Ghi ngắn gọn trạng thái hệ thống hiện tại..."
-                        className="w-full rounded-md border border-[var(--vigil-border)] bg-[var(--vigil-surface)] px-2.5 py-1.5 text-xs"
+                        placeholder="Hệ thống đang thế nào?"
+                        className="w-full rounded-md border border-[var(--vigil-border)] bg-[var(--vigil-surface)] min-h-11 px-3 text-sm"
                       />
                       {activeHandover.stage !== 'HANDOVER_COMPLETED' && (
                         <div className="flex flex-wrap items-center gap-3">
@@ -431,12 +433,12 @@ export const HandoverPage: React.FC = () => {
                                 ),
                               })
                             }
-                            className="h-9 rounded-lg border border-[var(--vigil-text-muted)] px-3 text-sm font-semibold disabled:opacity-45"
+                            className="h-11 rounded-lg border border-[var(--vigil-text-muted)] px-3 text-sm font-semibold disabled:opacity-45"
                           >
                             Soạn nháp từ nhật ký phiên
                           </button>
                           <span className="text-sm text-[var(--vigil-text-muted)]">
-                            Đọc lại và sửa trước khi đánh dấu. Bản nháp không tự xác nhận mục này.
+                            Nhớ đọc lại rồi mới đánh dấu.
                           </span>
                         </div>
                       )}
@@ -453,9 +455,9 @@ export const HandoverPage: React.FC = () => {
                               checklist: { unfinishedTasksConfirmed: e.target.checked },
                             })
                           }
-                          className="h-4 w-4 accent-cyan-500"
+                          className="h-5 w-5 shrink-0 accent-cyan-500"
                         />
-                        <span>2. Xác nhận các nhiệm vụ chưa hoàn thành</span>
+                        <span>2. Việc còn dở</span>
                       </label>
                       <input
                         type="text"
@@ -465,8 +467,8 @@ export const HandoverPage: React.FC = () => {
                         onChange={(e) =>
                           updateHandoverDetails({ unfinishedTasksNote: e.target.value })
                         }
-                        placeholder="Ghi rõ các đầu việc cần theo dõi tiếp..."
-                        className="w-full rounded-md border border-[var(--vigil-border)] bg-[var(--vigil-surface)] px-2.5 py-1.5 text-xs"
+                        placeholder="Cần theo dõi tiếp việc gì?"
+                        className="w-full rounded-md border border-[var(--vigil-border)] bg-[var(--vigil-surface)] min-h-11 px-3 text-sm"
                       />
                     </div>
 
@@ -481,9 +483,9 @@ export const HandoverPage: React.FC = () => {
                               checklist: { technicalAlertsChecked: e.target.checked },
                             })
                           }
-                          className="h-4 w-4 accent-cyan-500"
+                          className="h-5 w-5 shrink-0 accent-cyan-500"
                         />
-                        <span>3. Kiểm tra các cảnh báo kỹ thuật đang tồn tại</span>
+                        <span>3. Cảnh báo kỹ thuật</span>
                       </label>
                       <input
                         type="text"
@@ -493,8 +495,8 @@ export const HandoverPage: React.FC = () => {
                         onChange={(e) =>
                           updateHandoverDetails({ technicalAlertsNote: e.target.value })
                         }
-                        placeholder="Ghi rõ cảnh báo kỹ thuật hoặc xác nhận không có..."
-                        className="w-full rounded-md border border-[var(--vigil-border)] bg-[var(--vigil-surface)] px-2.5 py-1.5 text-xs"
+                        placeholder="Có hoặc không có"
+                        className="w-full rounded-md border border-[var(--vigil-border)] bg-[var(--vigil-surface)] min-h-11 px-3 text-sm"
                       />
                     </div>
 
@@ -509,11 +511,10 @@ export const HandoverPage: React.FC = () => {
                               checklist: { receiverConfirmed: e.target.checked },
                             })
                           }
-                          className="h-4 w-4 accent-cyan-500"
+                          className="h-5 w-5 shrink-0 accent-cyan-500"
                         />
                         <span>
-                          4. Xác nhận người tiếp nhận nhiệm vụ ({activeHandover.peerName}) đã nắm rõ
-                          và tiếp quản trực tiếp
+                          4. {activeHandover.peerName} đã nắm rõ và tiếp quản
                         </span>
                       </label>
                     </div>
@@ -534,7 +535,7 @@ export const HandoverPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleComplete}
-                    className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-emerald-500"
+                    className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-5 min-h-11 py-2.5 text-sm font-semibold text-white hover:bg-emerald-500"
                   >
                     <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                     Xác nhận hoàn thành bàn giao (đủ 4/4 mục)
@@ -543,17 +544,16 @@ export const HandoverPage: React.FC = () => {
                   <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-500/45 bg-emerald-500/12 p-4">
                     <div className="text-xs">
                       <div className="font-bold text-emerald-700 dark:text-emerald-300">
-                        Đã bàn giao vị trí hợp lệ (đủ 4/4 mục)
+                        Đã bàn giao đủ 4/4 mục
                       </div>
                       <p className="mt-0.5 text-[var(--vigil-text-muted)]">
-                        Vị trí đã được {activeHandover.peerName} tiếp quản. Chuyển sang nghỉ ngơi
-                        phục hồi (chưa ghi nhận quay lại ca cho đến khi đánh giá sẵn sàng ≥ 3/5).
+                        {activeHandover.peerName} đang giữ vị trí.
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={() => enterRestFromHandover()}
-                      className="inline-flex items-center gap-2 rounded-lg bg-cyan-600 px-4 py-2 text-xs font-bold text-white hover:bg-cyan-500 dark:bg-cyan-500 dark:text-slate-950"
+                      className="inline-flex items-center gap-2 rounded-lg bg-cyan-600 min-h-11 px-4 py-2 text-sm font-semibold text-white hover:bg-cyan-500 dark:bg-cyan-500 dark:text-slate-950"
                     >
                       <Coffee className="h-4 w-4" aria-hidden="true" />
                       Chuyển sang nghỉ ngơi →
@@ -567,11 +567,10 @@ export const HandoverPage: React.FC = () => {
             {activeHandover.stage === 'RESTING' && (
               <div className="rounded-xl border border-cyan-500/35 bg-cyan-500/10 p-4 space-y-3">
                 <div className="text-sm font-bold text-cyan-700 dark:text-cyan-300">
-                  Nhân viên đang trong giai đoạn nghỉ ngơi phục hồi
+                  Đang nghỉ
                 </div>
                 <p className="text-sm text-[var(--vigil-text-muted)]">
-                  Sau khi nghỉ đủ thời gian, chuyển sang bước đánh giá lại tỉnh táo trước khi tiếp
-                  quản lại vị trí từ {activeHandover.peerName}.
+                  {activeHandover.peerName} đang giữ vị trí. Nghỉ xong thì tự đánh giá lại.
                 </p>
                 <button
                   type="button"
@@ -580,9 +579,9 @@ export const HandoverPage: React.FC = () => {
                     setReadinessError(null);
                     enterReadinessCheck();
                   }}
-                  className="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-500"
+                  className="rounded-lg bg-emerald-600 min-h-11 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-500"
                 >
-                  Chuyển sang Đánh giá lại trước khi quay lại nhiệm vụ
+                  Đánh giá lại để quay lại ca
                 </button>
               </div>
             )}
@@ -592,17 +591,16 @@ export const HandoverPage: React.FC = () => {
               <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/8 p-4 space-y-4">
                 <div>
                   <h3 className="text-sm font-bold">
-                    Đánh giá lại mức độ tỉnh táo trước khi quay lại nhiệm vụ
+                    Bạn tỉnh táo đến mức nào?
                   </h3>
                   <p className="text-sm text-[var(--vigil-text-muted)]">
-                    Bắt buộc tự chọn mức tỉnh táo (1–5, không có điểm mặc định). Mức ≤ 2/5 hoặc chưa
-                    trả lời sẽ bị chặn quay lại ca.
+                    Mức 1–2 chưa được quay lại ca.
                   </p>
                 </div>
 
                 <fieldset className="space-y-2 text-xs">
                   <legend className="font-semibold">
-                    Mức tỉnh táo tự đánh giá trước khi quay lại ca:
+                    1 là rất buồn ngủ, 5 là hoàn toàn tỉnh táo
                   </legend>
                   <div className="grid grid-cols-5 gap-2 pt-1">
                     {[1, 2, 3, 4, 5].map((val) => {
@@ -632,7 +630,7 @@ export const HandoverPage: React.FC = () => {
                   </div>
                   <div className="text-xs font-medium text-[var(--vigil-text-muted)]">
                     {readinessScore === null
-                      ? 'Chưa chọn mức tỉnh táo — nút quay lại ca đang bị khóa.'
+                      ? 'Chưa chọn mức tỉnh táo.'
                       : READINESS_LABELS[readinessScore]}
                   </div>
 
@@ -641,9 +639,7 @@ export const HandoverPage: React.FC = () => {
                       role="alert"
                       className="rounded-lg border border-red-500/40 bg-red-500/10 p-2.5 text-red-700 dark:text-red-300 font-medium"
                     >
-                      Chưa đủ điều kiện quay lại ca: Mức tỉnh táo {readinessScore}/5 (≤ 2/5) bị chặn
-                      quay lại nhiệm vụ và KHÔNG ghi nhận hoàn tất an toàn. Hãy chọn &ldquo;Tiếp tục
-                      nghỉ thêm&rdquo; hoặc &ldquo;Báo điều hành phân ca&rdquo;.
+                      Chưa đủ điều kiện quay lại ca. Hãy nghỉ thêm hoặc báo điều hành.
                     </p>
                   )}
                 </fieldset>
@@ -653,7 +649,7 @@ export const HandoverPage: React.FC = () => {
                   aria-label="Ghi chú đánh giá sẵn sàng hoặc yêu cầu điều hành"
                   value={readinessNote}
                   onChange={(e) => setReadinessNote(e.target.value)}
-                  placeholder="Ghi chú xác nhận bàn giao ngược từ đồng nghiệp hoặc lý do cần nghỉ thêm..."
+                  placeholder="Ghi chú (không bắt buộc)"
                   className="w-full rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface)] px-3 py-2 text-xs"
                 />
 
@@ -680,10 +676,10 @@ export const HandoverPage: React.FC = () => {
                       setReadinessError(null);
                       setReadinessNote('');
                     }}
-                    className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 min-h-11 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                    Hoàn tất đánh giá &amp; Quay lại giám sát
+                    Quay lại ca
                   </button>
 
                   <button
@@ -692,10 +688,10 @@ export const HandoverPage: React.FC = () => {
                       setReadinessError(null);
                       enterRestFromHandover();
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/45 bg-amber-500/12 px-3.5 py-2 text-xs font-semibold text-amber-900 dark:text-amber-300 hover:bg-amber-500/20"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--vigil-text-muted)] min-h-11 px-3.5 text-sm font-semibold hover:bg-slate-500/25"
                   >
                     <Coffee className="h-4 w-4" aria-hidden="true" />
-                    Tiếp tục nghỉ thêm
+                    Nghỉ thêm
                   </button>
 
                   <button
@@ -706,7 +702,7 @@ export const HandoverPage: React.FC = () => {
                       setReadinessNote('');
                       setReadinessError(null);
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/45 bg-red-500/12 px-3.5 py-2 text-xs font-semibold text-red-800 dark:text-red-300 hover:bg-red-500/20"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/45 bg-red-500/12 min-h-11 px-3.5 text-sm font-semibold text-red-800 dark:text-red-300 hover:bg-red-500/20"
                   >
                     <PhoneCall className="h-4 w-4" aria-hidden="true" />
                     Báo điều hành phân ca / thay người
@@ -719,24 +715,11 @@ export const HandoverPage: React.FC = () => {
 
           {/* Right Sidebar Guide */}
           <div className="vigil-card p-5 xl:col-span-4 space-y-4 text-xs">
-            <h3 className="text-sm font-bold">Quy trình dự phòng khi chưa có người tiếp nhận</h3>
-            <ol className="list-decimal pl-4 space-y-2 leading-relaxed text-[var(--vigil-text-muted)]">
-              <li>Giữ nguyên vị trí giám sát — tuyệt đối không bỏ trống trạm điều khiển.</li>
-              <li>
-                Liên hệ trực tiếp Trưởng ca / Điều hành trung tâm qua bộ đàm hoặc điện thoại nội bộ
-                theo quy trình chuẩn của đơn vị.
-              </li>
-              <li>
-                Ghi chú sẵn tình trạng vận hành và các đầu việc dở dang để bàn giao nhanh khi đồng
-                nghiệp có mặt.
-              </li>
-              <li>
-                Chỉ rời vị trí sau khi người tiếp nhận xác nhận trực tiếp cả 4 hạng mục bàn giao.
-              </li>
-              <li>
-                Nếu nghỉ xong vẫn còn mệt (≤ 2/5), bắt buộc chọn <strong>Tiếp tục nghỉ thêm</strong>{' '}
-                hoặc <strong>Báo điều hành phân ca</strong> — không cố quay lại vị trí.
-              </li>
+            <h3 className="text-sm font-bold">Chưa có ai nhận ca?</h3>
+            <ol className="list-decimal space-y-2 pl-4 text-sm text-[var(--vigil-text-muted)]">
+              <li>Không rời vị trí.</li>
+              <li>Gọi trưởng ca bằng bộ đàm hoặc điện thoại nội bộ.</li>
+              <li>Ghi sẵn việc còn dở.</li>
             </ol>
           </div>
       </div>
@@ -744,11 +727,11 @@ export const HandoverPage: React.FC = () => {
       {/* Handover History */}
       <div className="vigil-card p-5">
         <h3 className="text-sm font-bold mb-3">
-          Lịch sử phiếu bàn giao ({handoverHistory.length})
+          Phiếu đã kết thúc ({handoverHistory.length})
         </h3>
         {handoverHistory.length === 0 ? (
           <p className="text-sm text-[var(--vigil-text-muted)]">
-            Chưa có phiếu bàn giao nào kết thúc trong phiên này.
+            Chưa có phiếu nào.
           </p>
         ) : (
           <div className="overflow-x-auto">
@@ -756,9 +739,9 @@ export const HandoverPage: React.FC = () => {
               <thead>
                 <tr className="border-b border-[var(--vigil-border)] text-[var(--vigil-text-muted)]">
                   <th className="py-2 pr-3 font-semibold">Thời gian</th>
-                  <th className="py-2 pr-3 font-semibold">Người giao → Người nhận</th>
-                  <th className="py-2 pr-3 font-semibold">Kết quả / Nhánh</th>
-                  <th className="py-2 pr-3 font-semibold">Sẵn sàng quay lại</th>
+                  <th className="py-2 pr-3 font-semibold">Giao → nhận</th>
+                  <th className="py-2 pr-3 font-semibold">Kết quả</th>
+                  <th className="py-2 pr-3 font-semibold">Tỉnh táo</th>
                   <th className="py-2 font-semibold">Nguồn</th>
                 </tr>
               </thead>
@@ -782,7 +765,7 @@ export const HandoverPage: React.FC = () => {
                         </span>
                       ) : (
                         <span className="font-semibold text-emerald-700 dark:text-emerald-300">
-                          Xác nhận sẵn sàng &amp; quay lại ca
+                          Đã quay lại ca
                         </span>
                       )}
                     </td>

@@ -157,6 +157,48 @@
     border-color: #ef4444;
   }
 
+  .vigil-disclosure > summary {
+    list-style: none;
+  }
+
+  .vigil-disclosure > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .vigil-disclosure[open] > summary .vigil-chevron {
+    transform: rotate(180deg);
+  }
+
+  /* One row that scrolls sideways on a phone instead of wrapping into several */
+  .vigil-tabs {
+    display: flex;
+    gap: 0.25rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-bottom: 1px solid var(--vigil-border);
+  }
+
+  .vigil-tab {
+    flex: none;
+    min-height: 44px;
+    padding: 0 0.875rem;
+    margin-bottom: -1px;
+    border-bottom: 2px solid transparent;
+    font-size: 0.875rem;
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--vigil-text-muted);
+  }
+
+  .vigil-tab:hover {
+    color: var(--vigil-text);
+  }
+
+  .vigil-tab[aria-selected='true'] {
+    color: var(--vigil-text);
+    border-bottom-color: var(--vigil-text);
+  }
+
   .vigil-hatch {
     background-image: repeating-linear-gradient(
       135deg,
@@ -270,6 +312,25 @@
 
 /* Clean print layout for academic PDF export */
 @media print {
+  /* Paper is always light, whichever theme is on screen */
+  :root,
+  :root.dark {
+    color-scheme: light;
+    --vigil-bg: #ffffff;
+    --vigil-surface: #ffffff;
+    --vigil-surface-elevated: #f1f4f6;
+    --vigil-border: #d5dce2;
+    --vigil-border-subtle: #e5eaee;
+    --vigil-text: #182029;
+    --vigil-text-muted: #51606d;
+    --vigil-cyan: #356a91;
+    --vigil-green: #2b6149;
+    --vigil-yellow: #b45309;
+    --vigil-red: #b91c1c;
+    --vigil-gray: #51606d;
+  }
+
+  html,
   body {
     background: #ffffff !important;
     color: #0f172a !important;
@@ -277,6 +338,12 @@
 
   .no-print {
     display: none !important;
+  }
+
+  /* Scrolling lists print in full */
+  main .overflow-y-auto {
+    max-height: none !important;
+    overflow: visible !important;
   }
 
   .vigil-card,

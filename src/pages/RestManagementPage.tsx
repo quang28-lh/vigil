@@ -4,11 +4,9 @@ import {
   ArrowLeftRight,
   Clock,
   Coffee,
-  Info,
   MoonStar,
   ShieldAlert,
   Sliders,
-  Timer,
 } from 'lucide-react';
 import { useVigil } from '../store/VigilContext';
 import { ReactionTestCard } from '../components/common/ReactionTest';
@@ -83,8 +81,8 @@ export const RestManagementPage: React.FC = () => {
     selfReportFatigue(fatigueSeverity, fatigueNote);
     setFeedbackMsg(
       fatigueSeverity === 'HIGH'
-        ? 'Đã ghi nhận tự báo mệt mỏi mức cao (trạng thái bền vững). Hãy mở yêu cầu bàn giao và nghỉ ngay.'
-        : 'Đã ghi nhận tự báo mệt mỏi nhẹ. Bạn có thể sắp xếp bàn giao nghỉ sớm.',
+        ? 'Đã ghi nhận. Hãy bàn giao và nghỉ ngay.'
+        : 'Đã ghi nhận. Nên nghỉ sớm.',
     );
     setFatigueNote('');
   };
@@ -106,22 +104,6 @@ export const RestManagementPage: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      {/* Important Human Factors Notice */}
-      <div className="flex items-start gap-2.5 rounded-xl border border-[var(--vigil-border)] bg-[var(--vigil-surface)] p-4 text-xs leading-relaxed">
-        <Info className="h-4 w-4 text-[var(--vigil-text-muted)] shrink-0 mt-0.5" aria-hidden="true" />
-        <div>
-          <strong className="text-[var(--vigil-text)]">
-            Không áp đặt một khoảng nghỉ cố định làm tiêu chuẩn an toàn chung:
-          </strong>{' '}
-          <span className="text-[var(--vigil-text-muted)]">
-            Mức độ mệt mỏi phụ thuộc giờ sinh học, tải nhận thức, giấc ngủ trước ca và quy định từng
-            đơn vị. Mọi đường mở màn hình nghỉ toàn màn hình tại trạm trực đều kiểm tra đã bố trí
-            người thay thế &amp; bàn giao 4/4 hợp lệ, và tách riêng đồng hồ hoạt động liên tục với
-            thời gian kể từ lần nghỉ phục hồi đã xác nhận.
-          </span>
-        </div>
-      </div>
-
       {/* Persistent High Self-Reported Fatigue Action Card */}
       {selfReportedFatigue?.severity === 'HIGH' && (
         <div
@@ -130,15 +112,14 @@ export const RestManagementPage: React.FC = () => {
         >
           <div className="space-y-1">
             <div className="font-bold text-red-800 dark:text-red-300">
-              Đang có cờ tự báo RẤT BUỒN NGỦ (trạng thái hành động bền vững)
+              Bạn đã báo rất buồn ngủ
             </div>
-            <p className="text-[var(--vigil-text-muted)]">
-              Ghi nhận lúc{' '}
+            <p className="text-sm text-[var(--vigil-text-muted)]">
+              Lúc{' '}
               {new Date(selfReportedFatigue.reportedAt).toLocaleTimeString('vi-VN', {
                 hour12: false,
               })}
-              {selfReportedFatigue.note ? ` · ${selfReportedFatigue.note}` : ''}. Trạng thái này giữ
-              hiệu lực ngay cả khi CV đang GREEN hoặc camera lỗi.
+              {selfReportedFatigue.note ? ` · ${selfReportedFatigue.note}` : ''}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -155,7 +136,7 @@ export const RestManagementPage: React.FC = () => {
               className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3.5 py-2 font-bold text-white hover:bg-red-500"
             >
               <ArrowLeftRight className="h-3.5 w-3.5" aria-hidden="true" />
-              {activeHandover ? 'Mở phiếu bàn giao đang chạy' : 'Yêu cầu bàn giao ngay'}
+              {activeHandover ? 'Mở phiếu bàn giao' : 'Yêu cầu bàn giao ngay'}
             </button>
             <button
               type="button"
@@ -164,7 +145,7 @@ export const RestManagementPage: React.FC = () => {
               }
               className="rounded-lg border border-[var(--vigil-border)] px-3 py-2 font-medium hover:bg-slate-500/10"
             >
-              Đóng cờ tự báo
+              Bỏ báo
             </button>
           </div>
         </div>
@@ -176,7 +157,7 @@ export const RestManagementPage: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Clock className="h-4 w-4 text-cyan-500" aria-hidden="true" />
-              <h2 className="text-base font-bold">Đồng hồ ca trực &amp; mốc phục hồi (Tách riêng 2 đồng hồ)</h2>
+              <h2 className="text-base font-bold">Đồng hồ ca trực</h2>
             </div>
             {isResting && (
               <button
@@ -185,91 +166,43 @@ export const RestManagementPage: React.FC = () => {
                 className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500"
               >
                 <MoonStar className="h-3.5 w-3.5" aria-hidden="true" />
-                Mở lại màn hình nghỉ ngơi
+                Mở lại màn hình nghỉ
               </button>
             )}
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="vigil-card-elevated p-3.5">
-              <div className="flex items-center gap-1.5 text-xs text-[var(--vigil-text-muted)]">
-                <Timer className="h-3.5 w-3.5 text-cyan-500 shrink-0" aria-hidden="true" />
-                <span>Hoạt động liên tục</span>
-              </div>
-              <div className="mt-2 font-mono-tabular text-2xl font-bold">
-                {formatHMS(continuousWorkSec)}
-              </div>
-              <div className="mt-1 text-[0.75rem] text-[var(--vigil-text-muted)]">
-                Tổng thời gian trực trong phiên
-              </div>
-            </div>
-
-            <div className="vigil-card-elevated p-3.5">
-              <div className="flex items-center gap-1.5 text-xs text-[var(--vigil-text-muted)]">
-                <Clock className="h-3.5 w-3.5 text-amber-500 shrink-0" aria-hidden="true" />
-                <span>Từ nghỉ phục hồi</span>
-              </div>
-              <div className="mt-2 font-mono-tabular text-2xl font-bold">
-                {formatHMS(sinceConfirmedRecoverySec)}
-              </div>
-              <div className="mt-1 text-[0.75rem] text-[var(--vigil-text-muted)]">
-                Chỉ reset khi xác nhận phục hồi ≥ 3/5
-              </div>
-            </div>
-
-            <div className="vigil-card-elevated p-3.5">
-              <div className="flex items-center gap-1.5 text-xs text-[var(--vigil-text-muted)]">
-                <Coffee className="h-3.5 w-3.5 text-emerald-500 shrink-0" aria-hidden="true" />
-                <span>Đến lịch nghỉ tới</span>
-              </div>
-              <div className="mt-2 font-mono-tabular text-2xl font-bold text-emerald-600 dark:text-emerald-400">
-                {formatHMS(nextBreakRemainingSec)}
-              </div>
-              <div className="mt-1 text-[0.75rem] text-[var(--vigil-text-muted)]">
-                Chu kỳ {restSchedule.workIntervalMin}p / nghỉ {restSchedule.suggestedBreakMin}p
-              </div>
-            </div>
-          </div>
-
           <div>
-            <div className="flex justify-between text-xs mb-1.5">
-              <span className="text-[var(--vigil-text-muted)]">
-                Tiến độ từ lần nghỉ phục hồi đã xác nhận gần nhất
-              </span>
-              <span className="font-mono-tabular font-semibold">{progressPct}%</span>
+            <div className="text-sm text-[var(--vigil-text-muted)]">Đến lịch nghỉ</div>
+            <div className="vigil-display text-6xl font-semibold leading-none tabular-nums">
+              {formatHMS(nextBreakRemainingSec)}
             </div>
-            <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-500/20">
+            <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-slate-500/20">
               <div
-                className="h-full rounded-full bg-cyan-500 transition-all duration-500"
+                className="h-full rounded-full bg-cyan-600 transition-all duration-500 dark:bg-cyan-400"
                 style={{ width: `${progressPct}%` }}
               />
             </div>
           </div>
+          <dl className="grid grid-cols-2 gap-4 text-sm">
+            <div>
+              <dt className="text-[var(--vigil-text-muted)]">Trực liên tục</dt>
+              <dd className="font-mono-tabular text-xl font-semibold">{formatHMS(continuousWorkSec)}</dd>
+            </div>
+            <div>
+              <dt className="text-[var(--vigil-text-muted)]">Từ lần phục hồi gần nhất</dt>
+              <dd className="font-mono-tabular text-xl font-semibold">
+                {formatHMS(sinceConfirmedRecoverySec)}
+              </dd>
+            </div>
+          </dl>
 
           {/* Station Safety Gate Status */}
-          <div
-            className={`rounded-lg border p-3 text-xs flex items-start gap-2 ${
-              canStartStationRest
-                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300'
-                : 'border-amber-500/40 bg-amber-500/10 text-amber-900 dark:text-amber-200'
-            }`}
-          >
-            <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
-            <div>
-              {canStartStationRest ? (
-                <span>
-                  <strong>Đủ điều kiện mở màn hình nghỉ:</strong> Đã bàn giao hợp lệ (4/4 mục) cho{' '}
-                  <strong>{activeHandover?.peerName}</strong>.
-                </span>
-              ) : (
-                <span>
-                  <strong>Cổng an toàn trạm trực:</strong> Chưa có đồng nghiệp xác nhận tiếp nhận và
-                  hoàn tất bàn giao 4/4 hạng mục — không thể mở màn hình nghỉ toàn màn hình trực
-                  tiếp để tránh bỏ trống vị trí.
-                </span>
-              )}
-            </div>
-          </div>
+          <p className="flex items-start gap-2 text-sm">
+            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[var(--vigil-text-muted)]" aria-hidden="true" />
+            {canStartStationRest
+              ? `Đã bàn giao cho ${activeHandover?.peerName}. Bạn có thể nghỉ.`
+              : 'Cần có người nhận ca trước khi nghỉ, để không bỏ trống vị trí.'}
+          </p>
 
           {restGateError && (
             <div
@@ -284,7 +217,7 @@ export const RestManagementPage: React.FC = () => {
             <button
               type="button"
               onClick={handleOpenRest}
-              className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-emerald-500"
+              className={`gap-2 ${canStartStationRest ? 'vigil-btn-primary' : 'vigil-btn-quiet order-2'}`}
             >
               <Coffee className="h-4 w-4" aria-hidden="true" />
               Mở màn hình nghỉ ngơi (cần đã bàn giao)
@@ -299,10 +232,10 @@ export const RestManagementPage: React.FC = () => {
                 }
                 setActivePage('handover');
               }}
-              className="inline-flex items-center gap-2 rounded-lg border border-cyan-500/45 bg-cyan-500/12 px-4 py-2.5 text-xs font-semibold text-cyan-700 dark:text-cyan-300 hover:bg-cyan-500/20"
+              className={`gap-2 ${canStartStationRest ? 'vigil-btn-quiet' : 'vigil-btn-primary'}`}
             >
               <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />
-              {activeHandover ? 'Mở phiếu bàn giao hiện tại' : 'Đề nghị bàn giao trước khi nghỉ'}
+              {activeHandover ? 'Mở phiếu bàn giao' : 'Bàn giao trước khi nghỉ'}
             </button>
           </div>
         </div>
@@ -311,11 +244,10 @@ export const RestManagementPage: React.FC = () => {
         <div className="vigil-card p-5 lg:col-span-5">
           <div className="flex items-center gap-2 mb-3">
             <AlertTriangle className="h-4 w-4 text-amber-500" aria-hidden="true" />
-            <h3 className="text-sm font-bold">Tự báo mệt mỏi (Chủ động bởi người trực)</h3>
+            <h3 className="text-sm font-bold">Bạn thấy thế nào?</h3>
           </div>
-          <p className="text-sm leading-relaxed text-[var(--vigil-text-muted)] mb-4">
-            Cảm nhận chủ quan của con người luôn được ưu tiên, đặc biệt khi camera tắt/lỗi hoặc CV
-            vẫn đang GREEN. Tự báo mức cao sẽ tạo trạng thái hành động bền vững cho đến khi xử lý.
+          <p className="mb-4 text-sm text-[var(--vigil-text-muted)]">
+            Cảm nhận của bạn luôn được ưu tiên hơn camera.
           </p>
 
           <form onSubmit={handleSelfReport} className="space-y-3">
@@ -324,25 +256,25 @@ export const RestManagementPage: React.FC = () => {
                 type="button"
                 aria-pressed={fatigueSeverity === 'MILD'}
                 onClick={() => setFatigueSeverity('MILD')}
-                className={`rounded-lg border px-3 py-2 text-xs font-semibold ${
+                className={`min-h-12 rounded-lg border px-3 py-2 text-sm font-semibold ${
                   fatigueSeverity === 'MILD'
-                    ? 'border-amber-500 bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                    ? 'border-[var(--vigil-text)] bg-[var(--vigil-text)] text-[var(--vigil-surface)]'
                     : 'border-[var(--vigil-border)] text-[var(--vigil-text-muted)]'
                 }`}
               >
-                Mệt nhẹ / Giảm tập trung
+                Mệt nhẹ
               </button>
               <button
                 type="button"
                 aria-pressed={fatigueSeverity === 'HIGH'}
                 onClick={() => setFatigueSeverity('HIGH')}
-                className={`rounded-lg border px-3 py-2 text-xs font-semibold ${
+                className={`min-h-12 rounded-lg border px-3 py-2 text-sm font-semibold ${
                   fatigueSeverity === 'HIGH'
-                    ? 'border-red-500 bg-red-500/15 text-red-700 dark:text-red-300'
+                    ? 'border-red-600 bg-red-600 text-white'
                     : 'border-[var(--vigil-border)] text-[var(--vigil-text-muted)]'
                 }`}
               >
-                Rất buồn ngủ / Cần thay ca
+                Rất buồn ngủ
               </button>
             </div>
 
@@ -351,15 +283,15 @@ export const RestManagementPage: React.FC = () => {
               aria-label="Mô tả cảm nhận mệt mỏi chủ quan"
               value={fatigueNote}
               onChange={(e) => setFatigueNote(e.target.value)}
-              placeholder="Mô tả nhanh cảm nhận (VD: mỏi mắt sau 2 giờ theo dõi bảng thông số, cần nghỉ 10 phút)..."
+              placeholder="Ghi chú (không bắt buộc)"
               className="w-full rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-3 py-2 text-xs"
             />
 
             <button
               type="submit"
-              className="w-full rounded-lg bg-amber-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-amber-500"
+              className="vigil-btn-primary min-h-11 w-full rounded-lg px-4 text-sm font-semibold"
             >
-              Ghi nhận tự báo mệt mỏi
+              Gửi tự báo
             </button>
           </form>
 
@@ -377,8 +309,11 @@ export const RestManagementPage: React.FC = () => {
       <div className="vigil-card p-5 space-y-4">
         <div className="flex items-center gap-2">
           <Sliders className="h-4 w-4 text-cyan-500" aria-hidden="true" />
-          <h3 className="text-sm font-bold">Cấu hình lịch nghỉ linh hoạt theo ca trực</h3>
+          <h3 className="text-sm font-bold">Lịch nghỉ</h3>
         </div>
+        <p className="text-sm text-[var(--vigil-text-muted)]">
+          Mốc tham khảo, không phải tiêu chuẩn an toàn. Làm theo quy định đơn vị nếu có.
+        </p>
 
         <div className="flex flex-wrap gap-2">
           {REFERENCE_PRESETS.map((preset) => (
@@ -393,7 +328,7 @@ export const RestManagementPage: React.FC = () => {
                   presetLabel: preset.label,
                 })
               }
-              className={`rounded-lg border px-3 py-1.5 text-xs font-medium ${
+              className={`min-h-11 rounded-lg border px-3.5 text-sm font-medium ${
                 restSchedule.workIntervalMin === preset.workIntervalMin &&
                 restSchedule.suggestedBreakMin === preset.suggestedBreakMin
                   ? 'border-cyan-500 bg-cyan-500/15 text-cyan-700 dark:text-cyan-300'
@@ -405,11 +340,11 @@ export const RestManagementPage: React.FC = () => {
           ))}
         </div>
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3 text-xs">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3 text-sm">
           <label className="vigil-card-elevated p-3.5 block">
             <div className="flex justify-between font-semibold">
-              <span>Chu kỳ làm việc dự kiến</span>
-              <span className="font-mono-tabular text-cyan-600 dark:text-cyan-400">
+              <span>Trực</span>
+              <span className="font-mono-tabular">
                 {restSchedule.workIntervalMin} phút
               </span>
             </div>
@@ -433,8 +368,8 @@ export const RestManagementPage: React.FC = () => {
 
           <label className="vigil-card-elevated p-3.5 block">
             <div className="flex justify-between font-semibold">
-              <span>Thời lượng nghỉ gợi ý</span>
-              <span className="font-mono-tabular text-emerald-600 dark:text-emerald-400">
+              <span>Nghỉ</span>
+              <span className="font-mono-tabular ">
                 {restSchedule.suggestedBreakMin} phút
               </span>
             </div>
@@ -452,14 +387,14 @@ export const RestManagementPage: React.FC = () => {
                   presetLabel: 'Tùy chỉnh bởi người dùng',
                 })
               }
-              className="mt-2.5 w-full accent-emerald-500"
+              className="mt-2.5 w-full accent-cyan-500"
             />
           </label>
 
           <label className="vigil-card-elevated p-3.5 block">
             <div className="flex justify-between font-semibold">
-              <span>Nhắc chuẩn bị trước khi nghỉ</span>
-              <span className="font-mono-tabular text-amber-600 dark:text-amber-400">
+              <span>Nhắc trước</span>
+              <span className="font-mono-tabular ">
                 {restSchedule.reminderBeforeMin} phút
               </span>
             </div>
@@ -476,7 +411,7 @@ export const RestManagementPage: React.FC = () => {
                   reminderBeforeMin: Number(e.target.value),
                 })
               }
-              className="mt-2.5 w-full accent-amber-500"
+              className="mt-2.5 w-full accent-cyan-500"
             />
           </label>
         </div>
@@ -484,11 +419,10 @@ export const RestManagementPage: React.FC = () => {
 
       {/* Rest Log Table */}
       <div className="vigil-card p-5">
-        <h3 className="text-sm font-bold mb-3">Nhật ký các lần nghỉ ({restLogs.length})</h3>
+        <h3 className="text-sm font-bold mb-3">Các lần nghỉ ({restLogs.length})</h3>
         {restLogs.length === 0 ? (
           <p className="text-sm text-[var(--vigil-text-muted)]">
-            Chưa có phiên nghỉ nào được ghi nhận trong phiên này. Hoàn tất bàn giao 4/4 để bắt đầu
-            nghỉ phục hồi an toàn.
+            Chưa có lần nghỉ nào.
           </p>
         ) : (
           <div className="overflow-x-auto">
@@ -499,7 +433,7 @@ export const RestManagementPage: React.FC = () => {
                   <th className="py-2 pr-3 font-semibold">Thời lượng</th>
                   <th className="py-2 pr-3 font-semibold">Lý do</th>
                   <th className="py-2 pr-3 font-semibold">Ghi chú</th>
-                  <th className="py-2 pr-3 font-semibold">Trạng thái phục hồi</th>
+                  <th className="py-2 pr-3 font-semibold">Phục hồi</th>
                   <th className="py-2 font-semibold">Nguồn</th>
                 </tr>
               </thead>
@@ -517,7 +451,7 @@ export const RestManagementPage: React.FC = () => {
                     <td className="py-2.5 pr-3">
                       {log.recovered ? (
                         <span className="font-semibold text-emerald-700 dark:text-emerald-300">
-                          Đã xác nhận phục hồi ({log.readinessScore ?? '≥3'}/5)
+                          Đã phục hồi ({log.readinessScore ?? '≥3'}/5)
                         </span>
                       ) : log.status === 'INTERRUPTED' ? (
                         <span className="font-semibold text-amber-700 dark:text-amber-300">

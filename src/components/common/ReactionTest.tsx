@@ -355,12 +355,12 @@ export const ReactionTestCard: React.FC = () => {
         <p className="mt-1 text-sm leading-relaxed text-[var(--vigil-text-muted)]">
           {last
             ? `Lần gần nhất ${new Date(last.takenAt).toLocaleString('vi-VN', { hour12: false })}: trung vị ${ms(last.medianMs)}, ${last.lapses} lần lỡ nhịp.`
-            : 'Bài 60 giây phỏng theo Psychomotor Vigilance Task. Chưa có kết quả nào trên máy này.'}{' '}
-          Chỉ để tự quan sát, không thay cho tự báo mệt mỏi.
+            : 'Bấm khi thấy số hiện ra.'}{' '}
+          Chỉ để tham khảo.
         </p>
       </div>
       <button type="button" onClick={() => setPvtOpen(true)} className="vigil-btn-quiet">
-        Bắt đầu bài 60 giây
+        Làm bài 60 giây
       </button>
     </section>
   );

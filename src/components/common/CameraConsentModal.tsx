@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { Camera, Lock, ShieldCheck, X } from 'lucide-react';
+import { Camera, ShieldCheck, X } from 'lucide-react';
 import { useVigil } from '../../store/VigilContext';
 
 export const CameraConsentModal: React.FC = () => {
@@ -43,11 +43,8 @@ export const CameraConsentModal: React.FC = () => {
             </div>
             <div>
               <h2 id="camera-consent-title" className="text-base font-bold">
-                Xác nhận quyền truy cập Camera cục bộ
+                Bật camera?
               </h2>
-              <p className="text-sm text-[var(--vigil-text-muted)]">
-                Cam kết bảo vệ quyền riêng tư – VIGIL (Bản mẫu học thuật)
-              </p>
             </div>
           </div>
           <button
@@ -61,36 +58,24 @@ export const CameraConsentModal: React.FC = () => {
           </button>
         </div>
 
-        <div className="space-y-4 px-5 py-4 text-sm">
-          <p className="leading-relaxed text-[var(--vigil-text-muted)]">
-            VIGIL mặc định tắt camera. Khi bạn đồng ý bật camera, ứng dụng chỉ sử dụng MediaPipe
-            Face Landmarker chạy trực tiếp trên trình duyệt của bạn để tính các chỉ báo thử nghiệm
-            (EAR, MAR, tư thế đầu, PERCLOS).
-          </p>
-
-          <div className="space-y-2 rounded-lg border border-emerald-500/30 bg-emerald-500/8 p-3.5 text-xs">
-            <div className="flex items-center gap-2 font-semibold text-emerald-700 dark:text-emerald-300">
-              <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
-              Nguyên tắc xử lý dữ liệu hình ảnh
-            </div>
-            <ul className="space-y-1.5 pl-5 list-disc text-[var(--vigil-text)]">
-              <li>100% xử lý cục bộ trên trình duyệt — không gửi hình ảnh lên máy chủ.</li>
-              <li>Không ghi hình video, không lưu ảnh khuôn mặt vào ổ đĩa hay bộ nhớ cục bộ.</li>
-              <li>Tự động tắt camera ngay khi bạn nhấn Tắt hoặc rời khỏi khu vực giám sát.</li>
-              <li>
-                <strong>Lưu ý an toàn:</strong> Không tự gây thiếu ngủ hoặc cố nhắm mắt lâu để
-                thử nghiệm thiết bị. Bạn có thể dùng Chế độ Mô phỏng (DEMO) mà không cần bật camera.
+        <div className="space-y-4 px-5 py-5 text-sm">
+          <ul className="space-y-3">
+            {[
+              ['Xử lý ngay trên máy', 'Không gửi hình ảnh đi đâu.'],
+              ['Không lưu lại', 'Không ghi video, không giữ ảnh khuôn mặt.'],
+              ['Tắt bất cứ lúc nào', 'Tự tắt khi bạn rời trang giám sát.'],
+            ].map(([k, v]) => (
+              <li key={k} className="flex items-start gap-2.5">
+                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                <span>
+                  <strong>{k}.</strong> {v}
+                </span>
               </li>
-            </ul>
-          </div>
-
-          <div className="flex items-center gap-2 rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-3 py-2 text-xs text-[var(--vigil-text-muted)]">
-            <Lock className="h-3.5 w-3.5 shrink-0 text-cyan-600 dark:text-cyan-400" aria-hidden="true" />
-            <span>
-              Các ngưỡng nhận diện là ngưỡng thử nghiệm bản mẫu ED3280, chưa kiểm định an toàn công
-              nghiệp.
-            </span>
-          </div>
+            ))}
+          </ul>
+          <p className="text-[var(--vigil-text-muted)]">
+            Ngưỡng thử nghiệm, chưa kiểm định. Đừng nhịn ngủ để thử, hãy dùng DEMO.
+          </p>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-[var(--vigil-border)] px-5 py-3.5">
@@ -100,22 +85,22 @@ export const CameraConsentModal: React.FC = () => {
               setCameraConsentOpen(false);
               switchToDemoMode();
             }}
-            className="rounded-lg border border-[var(--vigil-border)] px-3 py-2 text-xs font-semibold hover:bg-slate-500/10 whitespace-nowrap"
+            className="rounded-lg border border-[var(--vigil-border)] px-3 min-h-11 py-2 text-sm font-semibold hover:bg-slate-500/10 whitespace-nowrap"
           >
-            Dùng Chế độ DEMO
+            Dùng DEMO
           </button>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setCameraConsentOpen(false)}
-              className="rounded-lg border border-[var(--vigil-border)] px-3.5 py-2 text-xs font-semibold text-[var(--vigil-text-muted)] hover:bg-slate-500/10 whitespace-nowrap"
+              className="rounded-lg border border-[var(--vigil-border)] px-3.5 min-h-11 py-2 text-sm font-semibold text-[var(--vigil-text-muted)] hover:bg-slate-500/10 whitespace-nowrap"
             >
               Hủy
             </button>
             <button
               type="button"
               onClick={() => void confirmCameraConsentAndStart()}
-              className="rounded-lg bg-cyan-600 px-4 py-2 text-xs font-semibold text-white hover:bg-cyan-500 dark:bg-cyan-500 dark:text-slate-950 dark:hover:bg-cyan-400 whitespace-nowrap"
+              className="rounded-lg bg-cyan-600 px-4 min-h-11 py-2 text-sm font-semibold text-white hover:bg-cyan-500 dark:bg-cyan-500 dark:text-slate-950 dark:hover:bg-cyan-400 whitespace-nowrap"
             >
               Tôi đồng ý – Bật Camera cục bộ
             </button>

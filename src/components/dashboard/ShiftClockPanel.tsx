@@ -21,7 +21,7 @@ export const ShiftClockPanel: React.FC = () => {
     <section aria-label="Đồng hồ ca trực" className="vigil-card flex flex-col justify-between gap-5 p-5">
       <div>
         <div className="flex items-baseline justify-between gap-3">
-          <h2 className="text-sm text-[var(--vigil-text-muted)]">Thời gian đến lịch nghỉ</h2>
+          <h2 className="text-sm text-[var(--vigil-text-muted)]">Đến lịch nghỉ</h2>
           <button
             type="button"
             onClick={() => setActivePage('rest')}
@@ -43,17 +43,17 @@ export const ShiftClockPanel: React.FC = () => {
           {isResting
             ? 'Đang trong thời gian nghỉ.'
             : due
-              ? 'Đã đến giờ nghỉ. Hãy bàn giao vị trí trước khi rời đi.'
+              ? 'Đến giờ nghỉ. Hãy bàn giao trước.'
               : `Trực ${restSchedule.workIntervalMin} phút, nghỉ ${restSchedule.suggestedBreakMin} phút.`}
         </p>
       </div>
       <dl className="grid grid-cols-2 gap-4 text-sm">
         <div>
-          <dt className="text-[var(--vigil-text-muted)]">Hoạt động liên tục</dt>
+          <dt className="text-[var(--vigil-text-muted)]">Trực liên tục</dt>
           <dd className="font-mono-tabular text-xl font-semibold">{formatHMS(continuousWorkSec)}</dd>
         </div>
         <div>
-          <dt className="text-[var(--vigil-text-muted)]">Từ lần nghỉ phục hồi</dt>
+          <dt className="text-[var(--vigil-text-muted)]">Từ lần phục hồi gần nhất</dt>
           <dd className="font-mono-tabular text-xl font-semibold">
             {formatHMS(sinceConfirmedRecoverySec)}
           </dd>

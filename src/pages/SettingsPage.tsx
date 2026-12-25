@@ -8,7 +8,6 @@ import {
   Moon,
   Play,
   RotateCcw,
-  ShieldCheck,
   Sliders,
   Square,
   Sun,
@@ -18,9 +17,27 @@ import {
 } from 'lucide-react';
 import { useVigil } from '../store/VigilContext';
 import { estimateLocalStorageUsageKB, hasLegacyBackup } from '../engine/storage';
+import { TabPanel, Tabs } from '../components/common/Tabs';
 import { AudioStatusBadge } from '../components/common/AudioStatusBadge';
 
+const SETTING_TABS = [
+  { id: 'general', label: 'Chung' },
+  { id: 'audio', label: 'Âm thanh' },
+  { id: 'thresholds', label: 'Ngưỡng' },
+  { id: 'privacy', label: 'Riêng tư' },
+] as const;
+
+const PRIVACY_FACTS: [string, string][] = [
+  ['Camera', 'Chỉ bật khi bạn đồng ý. Khung hình xử lý ngay trong máy, không lưu ảnh hay video.'],
+  ['Được lưu lại', 'Cài đặt, số đo cơ sở, nhật ký, nội dung và ảnh bản mẫu giấy nhóm tự nhập, 20 kết quả phản xạ gần nhất.'],
+  ['Nơi lưu', 'Bộ nhớ của trình duyệt này, đến khi bạn xóa. Không có tài khoản hay máy chủ.'],
+  ['Mục đích', 'Học phần ED3280. Không dùng để giám sát nhân sự hay chẩn đoán y tế.'],
+  ['Kết nối mạng', 'Mô hình AI nằm sẵn trong ứng dụng. Chỉ phông chữ tải từ Google Fonts.'],
+  ['Giới hạn', 'Chưa đo độ chính xác phát hiện ngủ gật. Thiếu sáng hoặc mất mặt thì hiện GRAY.'],
+];
+
 export const SettingsPage: React.FC = () => {
+  const [tab, setTab] = useState<(typeof SETTING_TABS)[number]['id']>('general');
   const {
     settings,
     updateSettings,
@@ -56,141 +73,13 @@ export const SettingsPage: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      {/* Section 7: Comprehensive Privacy, Data Governance & Network Transparency */}
-      <div className="vigil-card p-5 space-y-4 ">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
-            <ShieldCheck className="h-5 w-5 text-emerald-500" aria-hidden="true" />
-            <div>
-              <h2 className="text-base font-bold">
-                Công bố Quyền riêng tư, Dữ liệu &amp; Minh bạch xử lý cục bộ
-              </h2>
-              <p className="text-sm text-[var(--vigil-text-muted)]">
-                Công bố đầy đủ dữ liệu thu thập, mục đích, người xem, nơi lưu, thời hạn, cách xuất/xóa
-                và rủi ro trên máy dùng chung.
-              </p>
-            </div>
-          </div>
-          {cameraStatus === 'ACTIVE' && (
-            <button
-              type="button"
-              onClick={() => stopLiveCamera('Người dùng tắt camera tại trang Cài đặt & Bảo mật.')}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-500"
-            >
-              <CameraOff className="h-3.5 w-3.5" aria-hidden="true" />
-              Dừng Camera &amp; Giải phóng AI ngay
-            </button>
-          )}
-        </div>
+      <Tabs label="Nhóm cài đặt" idPrefix="set" items={SETTING_TABS} value={tab} onChange={setTab} />
 
-        {/* Structured Privacy Disclosure Matrix (Section 7) */}
-        <div className="overflow-x-auto">
-          <table className="vigil-stack-table w-full text-left text-sm border-collapse">
-            <thead>
-              <tr className="border-b border-[var(--vigil-border)] text-[var(--vigil-text-muted)]">
-                <th className="py-2 pr-4 font-semibold whitespace-nowrap">Hạng mục công bố</th>
-                <th className="py-2 font-semibold">Thông tin chi tiết &amp; giới hạn thực tế</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--vigil-border-subtle)]">
-              <tr>
-                <td className="py-2.5 pr-4 font-semibold whitespace-nowrap">Dữ liệu thu thập</td>
-                <td className="py-2.5 text-[var(--vigil-text-muted)]">
-                  (1) <strong>Khi bật Camera cục bộ (cần đồng ý):</strong> khung hình video chỉ xử
-                  lý tức thời trong RAM bằng MediaPipe WASM cục bộ để tính số học EAR/MAR/PERCLOS/Pose;
-                  tuyệt đối KHÔNG lưu ảnh hay video webcam. (2) <strong>Dữ liệu nhóm nhập:</strong>{' '}
-                  cài đặt, baseline số học, nhật ký nghỉ/bàn giao, ý tưởng, ma trận, Think Aloud và
-                  ảnh chụp bản mẫu giấy (do người dùng chủ động chọn tải). (3){' '}
-                  <strong>Tự kiểm tra phản xạ:</strong> thời gian phản hồi của tối đa 20 lần gần
-                  nhất, chỉ nằm trên máy này và không đi kèm hồ sơ JSON xuất ra.
-                </td>
-              </tr>
-              <tr>
-                <td className="py-2.5 pr-4 font-semibold whitespace-nowrap">Mục đích sử dụng</td>
-                <td className="py-2.5 text-[var(--vigil-text-muted)]">
-                  Chỉ phục vụ nghiên cứu, thực hành và trình diễn học phần ED3280 – Tâm lý học ứng
-                  dụng (HUST – Nhóm 07). Không dùng cho giám sát nhân sự thật hay chẩn đoán y tế.
-                </td>
-              </tr>
-              <tr>
-                <td className="py-2.5 pr-4 font-semibold whitespace-nowrap">Người có thể xem</td>
-                <td className="py-2.5 text-[var(--vigil-text-muted)]">
-                  Chỉ người đang trực tiếp sử dụng trình duyệt này. Ứng dụng không có backend, không
-                  có tài khoản và không gửi dữ liệu cá nhân hay hình ảnh lên máy chủ bên thứ ba.
-                </td>
-              </tr>
-              <tr>
-                <td className="py-2.5 pr-4 font-semibold whitespace-nowrap">Nơi lưu &amp; Thời hạn lưu</td>
-                <td className="py-2.5 text-[var(--vigil-text-muted)]">
-                  Lưu hoàn toàn trong <code>window.localStorage</code> của trình duyệt hiện tại cho
-                  đến khi người dùng bấm nút <strong>Xóa toàn bộ dữ liệu cục bộ</strong> hoặc dọn bộ
-                  nhớ trình duyệt. Tự động sao lưu bản dữ liệu cũ khi nâng cấp schema (không xóa dữ
-                  liệu người dùng để chữa lỗi).
-                </td>
-              </tr>
-              <tr>
-                <td className="py-2.5 pr-4 font-semibold whitespace-nowrap">Cách xuất / Xóa dữ liệu</td>
-                <td className="py-2.5 text-[var(--vigil-text-muted)]">
-                  Xuất toàn bộ hồ sơ JSON (v2, kiểm tra schema, không kèm webcam) hoặc CSV tại trang{' '}
-                  <strong>Báo cáo</strong>; xóa ngay lập tức bằng nút ở cuối trang này.
-                </td>
-              </tr>
-              <tr>
-                <td className="py-2.5 pr-4 font-semibold whitespace-nowrap text-amber-700 dark:text-amber-300">
-                  Rủi ro máy dùng chung
-                </td>
-                <td className="py-2.5 text-amber-800 dark:text-amber-200">
-                  <strong>Cảnh báo quan trọng:</strong> Nếu mở VIGIL trên máy tính phòng thực hành
-                  hoặc máy chiếu dùng chung, dữ liệu trong <code>localStorage</code> vẫn còn lại cho
-                  người dùng tiếp theo. Sau khi thuyết trình, hãy <strong>Xuất JSON hồ sơ</strong> về
-                  máy cá nhân rồi nhấn <strong>Xóa toàn bộ dữ liệu cục bộ</strong>.
-                </td>
-              </tr>
-              <tr>
-                <td className="py-2.5 pr-4 font-semibold whitespace-nowrap">
-                  Minh bạch request mạng
-                </td>
-                <td className="py-2.5 text-[var(--vigil-text-muted)]">
-                  Toàn bộ MediaPipe WASM và mô hình <code>face_landmarker.task</code> được đóng gói
-                  và nạp 100% từ chính nguồn ứng dụng (<code>/mediapipe/</code>), đã loại bỏ mọi
-                  fallback CDN ngoài (<code>storage.googleapis.com</code>). Ngoại lệ tĩnh duy nhất:
-                  nếu có kết nối mạng, trình duyệt có thể tải phông chữ tĩnh từ{' '}
-                  <code>fonts.googleapis.com</code> / <code>fonts.gstatic.com</code> (chỉ tải font
-                  CSS/woff2, không gửi dữ liệu người dùng hay hình ảnh).
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        {/* Technology Limitations Disclosure */}
-        <div className="rounded-lg border border-amber-500/35 bg-amber-500/8 p-3.5 text-xs space-y-1.5">
-          <div className="flex items-center gap-1.5 font-bold text-amber-800 dark:text-amber-300">
-            <AlertTriangle className="h-4 w-4" aria-hidden="true" />
-            Công bố giới hạn công nghệ &amp; điều kiện báo cáo độ chính xác AI
-          </div>
-          <p className="leading-relaxed text-[var(--vigil-text-muted)]">
-            MediaPipe Face Landmarker chỉ ước lượng hình học 2D/3D trên khuôn mặt;{' '}
-            <strong>độ tin cậy điểm mặt không phải độ chính xác phát hiện ngủ gật đã đo</strong>.
-            Bản mẫu chưa có tập dữ liệu ground-truth ca đêm thực tế nên chưa công bố chỉ số accuracy
-            ngủ gật và luôn chuyển sang <strong>GRAY – KHÔNG ĐỦ DỮ LIỆU</strong> khi ánh sáng kém,
-            kính phản quang hoặc mất khuôn mặt.
-          </p>
-        </div>
-      </div>
-
-      {/* Interface, Unified Audio Presets & Validated Thresholds */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <div className="vigil-card p-5 space-y-4">
-          <h3 className="text-sm font-bold">Giao diện &amp; Cấu hình âm thanh thống nhất</h3>
-
-          <div className="space-y-3 text-xs">
-            <div className="flex items-center justify-between vigil-card-elevated p-3">
+      <TabPanel idPrefix="set" id="general" active={tab === 'general'}>
+        <div className="vigil-card divide-y divide-[var(--vigil-border-subtle)] px-5 text-sm">
+            <div className="flex items-center justify-between min-h-14 py-3">
               <div>
-                <div className="font-semibold">Chế độ màu giao diện</div>
-                <div className="text-[var(--vigil-text-muted)]">
-                  Dark Mode tối ưu phòng trực ca đêm · Light Mode tối ưu phòng học sáng
-                </div>
+                <div className="font-semibold">Màu giao diện</div>
               </div>
               <button
                 type="button"
@@ -201,11 +90,11 @@ export const SettingsPage: React.FC = () => {
               >
                 {settings.theme === 'dark' ? (
                   <>
-                    <Moon className="h-3.5 w-3.5 text-cyan-400" aria-hidden="true" /> Dark Mode
+                    <Moon className="h-3.5 w-3.5 text-cyan-400" aria-hidden="true" /> Tối
                   </>
                 ) : (
                   <>
-                    <Sun className="h-3.5 w-3.5 text-amber-500" aria-hidden="true" /> Light Mode
+                    <Sun className="h-3.5 w-3.5 text-amber-500" aria-hidden="true" /> Sáng
                   </>
                 )}
               </button>
@@ -213,47 +102,43 @@ export const SettingsPage: React.FC = () => {
 
             <label
               htmlFor="setting-show-landmarks"
-              className="flex items-center justify-between vigil-card-elevated p-3 cursor-pointer"
+              className="flex items-center justify-between min-h-14 py-3 cursor-pointer"
             >
               <div>
-                <div className="font-semibold">Hiển thị điểm đặc trưng khuôn mặt (Landmarks)</div>
-                <div className="text-[var(--vigil-text-muted)]">
-                  Bật/tắt lưới điểm mắt – miệng trên khung giám sát
-                </div>
+                <div className="font-semibold">Hiện điểm trên khuôn mặt</div>
               </div>
               <input
                 id="setting-show-landmarks"
                 type="checkbox"
                 checked={settings.showLandmarks}
                 onChange={(e) => updateSettings({ showLandmarks: e.target.checked })}
-                className="h-4 w-4 accent-cyan-500"
+                className="h-5 w-5 accent-cyan-500"
               />
             </label>
 
             <label
               htmlFor="setting-autostop-camera"
-              className="flex items-center justify-between vigil-card-elevated p-3 cursor-pointer"
+              className="flex items-center justify-between min-h-14 py-3 cursor-pointer"
             >
               <div>
-                <div className="font-semibold">Tự động tắt camera &amp; giải phóng MediaPipe khi rời trang</div>
-                <div className="text-[var(--vigil-text-muted)]">
-                  Dừng toàn bộ media track và worker ngay khi rời Tổng quan / Giám sát
-                </div>
+                <div className="font-semibold">Tự tắt camera khi rời trang giám sát</div>
               </div>
               <input
                 id="setting-autostop-camera"
                 type="checkbox"
                 checked={settings.autoStopCameraOnLeave}
                 onChange={(e) => updateSettings({ autoStopCameraOnLeave: e.target.checked })}
-                className="h-4 w-4 accent-emerald-500"
+                className="h-5 w-5 accent-emerald-500"
               />
             </label>
+        </div>
+      </TabPanel>
 
-            {/* Unified Industrial Simulation Audio Panel (Web Audio WAV Pack + Autoplay-Safe Controls) */}
-            <div className="vigil-card-elevated p-3.5 space-y-3">
+      <TabPanel idPrefix="set" id="audio" active={tab === 'audio'}>
+            <div className="vigil-card p-5 space-y-5 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-semibold">Hệ thống âm thanh cảnh báo (Web Audio WAV)</span>
+                  <h2 className="text-base font-bold">Âm cảnh báo</h2>
                   <AudioStatusBadge audioState={audioState} />
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -263,7 +148,7 @@ export const SettingsPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => void enableAlarmAudio()}
-                      className="inline-flex items-center gap-1 rounded-md bg-cyan-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-cyan-500 dark:bg-cyan-500 dark:text-slate-950"
+                      className="inline-flex items-center gap-1 rounded-md bg-cyan-600 lg:min-h-9 px-3 py-1 text-sm font-semibold text-white hover:bg-cyan-500 dark:bg-cyan-500 dark:text-slate-950"
                     >
                       <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
                       Bật âm cảnh báo
@@ -272,33 +157,19 @@ export const SettingsPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => disableAlarmAudio()}
-                      className="inline-flex items-center gap-1 rounded-md border border-[var(--vigil-border)] bg-[var(--vigil-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--vigil-text-muted)] hover:bg-slate-500/10"
+                      className="inline-flex items-center gap-1 rounded-md border border-[var(--vigil-border)] bg-[var(--vigil-surface)] lg:min-h-9 px-3 py-1 text-sm font-semibold text-[var(--vigil-text-muted)] hover:bg-slate-500/10"
                     >
-                      Tắt hệ thống âm
+                      Tắt âm
                     </button>
                   )}
                 </div>
               </div>
 
-              <div className="text-[0.75rem] leading-relaxed text-[var(--vigil-text-muted)] space-y-1">
-                <p>
-                  Trạng thái AudioContext: <strong>{audioState.contextState}</strong> · Tệp WAV đã
-                  giải mã: <strong>{audioState.loadedSounds.length}/4</strong> (
-                  <code>/audio/*.wav</code>, PCM16 mono 48kHz — tổng hợp nguyên bản cho bản mẫu
-                  VIGIL, <strong>không phải</strong> bản ghi nhà máy và <strong>không</strong> gắn
-                  nhãn chứng nhận IEC/ISA/SCADA).
+              {audioState.lastError && (
+                <p role="alert" className="font-semibold text-red-700 dark:text-red-300">
+                  Lỗi âm thanh: {audioState.lastError}
                 </p>
-                {audioState.lastError && (
-                  <p className="font-semibold text-red-700 dark:text-red-300">
-                    Chi tiết lỗi âm thanh: {audioState.lastError}
-                  </p>
-                )}
-                <p>
-                  Lưu ý trình duyệt: âm chỉ sẵn sàng sau khi bạn chủ động bấm{' '}
-                  <strong>Bật âm cảnh báo</strong> hoặc <strong>Thử âm</strong>. Không cam kết âm
-                  chắc chắn phát khi trình duyệt hoặc hệ điều hành đình chỉ tab chạy nền.
-                </p>
-              </div>
+              )}
 
               {/* Separate Global Mute Checkbox (Audio control ONLY — NOT ACK, NOT resolve!) */}
               <label
@@ -313,13 +184,11 @@ export const SettingsPage: React.FC = () => {
                       <Volume2 className="h-3.5 w-3.5 text-emerald-500" aria-hidden="true" />
                     )}
                     <span>
-                      Tắt tiếng toàn cục (Global Mute:{' '}
-                      {audioState.muted ? 'ĐANG TẮT TIẾNG' : 'Đang mở tiếng'})
+                      Tắt tiếng
                     </span>
                   </div>
                   <div className="text-[0.75rem] text-[var(--vigil-text-muted)]">
-                    Chỉ là điều khiển đầu ra âm thanh — KHÔNG phải ACK, KHÔNG xóa RED hay hoàn tất
-                    bàn giao.
+                    Không phải ACK, không xóa RED.
                   </div>
                 </div>
                 <input
@@ -340,17 +209,13 @@ export const SettingsPage: React.FC = () => {
                   onClick={() => {
                     updateSettings({ audioStyle: 'INDUSTRIAL_SIM' });
                   }}
-                  className={`rounded-lg border px-3 py-2 text-left text-xs font-semibold ${
+                  className={`rounded-lg border px-3 py-2 text-left text-sm font-semibold ${
                     settings.audioStyle === 'INDUSTRIAL_SIM'
                       ? 'border-cyan-500 bg-cyan-500/15 text-cyan-800 dark:text-cyan-200'
                       : 'border-[var(--vigil-border)] text-[var(--vigil-text-muted)]'
                   }`}
                 >
-                  <div>Chuông gốc VIGIL (Mặc định)</div>
-                  <div className="mt-0.5 text-[0.75rem] font-normal opacity-85">
-                    Đúng bộ âm trong VIGIL_Alarm_Preview.mp3: vàng, đỏ, mất dữ liệu và xác nhận.
-                    Cảnh báo đỏ lặp đúng đoạn chuông đỏ gốc.
-                  </div>
+                  <div>Chuông gốc VIGIL</div>
                 </button>
                 <button
                   type="button"
@@ -358,16 +223,13 @@ export const SettingsPage: React.FC = () => {
                   onClick={() => {
                     updateSettings({ audioStyle: 'CLASSROOM_GENTLE' });
                   }}
-                  className={`rounded-lg border px-3 py-2 text-left text-xs font-semibold ${
+                  className={`rounded-lg border px-3 py-2 text-left text-sm font-semibold ${
                     settings.audioStyle === 'CLASSROOM_GENTLE'
                       ? 'border-cyan-500 bg-cyan-500/15 text-cyan-800 dark:text-cyan-200'
                       : 'border-[var(--vigil-border)] text-[var(--vigil-text-muted)]'
                   }`}
                 >
-                  <div>Êm dịu cho lớp học (Khác chuông gốc)</div>
-                  <div className="mt-0.5 text-[0.75rem] font-normal opacity-85">
-                    Âm sin nhẹ tăng dần biên độ khi cần trình diễn trong phòng học yên tĩnh
-                  </div>
+                  <div>Êm dịu cho lớp học</div>
                 </button>
               </div>
 
@@ -377,11 +239,10 @@ export const SettingsPage: React.FC = () => {
                   htmlFor="setting-audio-volume"
                   className="flex items-center justify-between gap-2"
                 >
-                  <span className="text-xs font-semibold">
-                    Hệ số âm lượng phần mềm (Master Gain):{' '}
+                  <span className="text-sm font-semibold">
+                    Âm lượng{' '}
                     <span className="font-mono-tabular">
-                      {Math.round((settings.audioVolume ?? 0.35) * 100)}% (
-                      {(settings.audioVolume ?? 0.35).toFixed(2)})
+                      {Math.round((settings.audioVolume ?? 0.35) * 100)}%
                     </span>
                   </span>
                   <button
@@ -389,7 +250,7 @@ export const SettingsPage: React.FC = () => {
                     onClick={() => updateSettings({ audioVolume: 0.35 })}
                     className="text-[0.75rem] text-cyan-600 dark:text-cyan-400 hover:underline"
                   >
-                    Về mặc định 35%
+                    Về 35%
                   </button>
                 </label>
                 <input
@@ -403,35 +264,26 @@ export const SettingsPage: React.FC = () => {
                   onChange={(e) => updateSettings({ audioVolume: Number(e.target.value) })}
                   className="w-full accent-cyan-500"
                 />
-                <p className="text-[0.75rem] text-[var(--vigil-text-muted)]">
-                  Phần trăm là hệ số điều khiển phần mềm (mặc định 0,35 / 35%),{' '}
-                  <strong>không phải mức đo dB SPL tại tai</strong>; độ lớn thực tế phụ thuộc loa
-                  và âm lượng thiết bị.
-                </p>
               </div>
 
               {/* Configurable Unresolved-RED Reminder after ACK */}
               <div className="space-y-1.5 pt-2 border-t border-[var(--vigil-border-subtle)]">
-                <div className="text-xs font-semibold">
-                  Chính sách nhắc lại RED chưa xử lý sau khi đã ACK
+                <div className="text-sm font-semibold">
+                  Nhắc lại RED sau khi đã ACK
                 </div>
-                <p className="text-[0.75rem] text-[var(--vigil-text-muted)]">
-                  Bấm <strong>Đã nhận cảnh báo (ACK)</strong> sẽ dừng vòng lặp RED của sự kiện đó
-                  nhưng giữ nguyên RED, yêu cầu bàn giao và nhật ký. Nếu vẫn chưa xử lý xong:
-                </p>
                 <div className="flex flex-wrap gap-1.5">
                   {[
-                    { sec: 0, label: 'Tắt nhắc lại' },
-                    { sec: 30, label: 'Nhắc sau 30s' },
-                    { sec: 60, label: 'Nhắc sau 60s (Mặc định)' },
-                    { sec: 120, label: 'Nhắc sau 120s' },
+                    { sec: 0, label: 'Không nhắc' },
+                    { sec: 30, label: '30 giây' },
+                    { sec: 60, label: '60 giây' },
+                    { sec: 120, label: '120 giây' },
                   ].map((opt) => (
                     <button
                       key={opt.sec}
                       type="button"
                       aria-pressed={settings.redReminderIntervalSec === opt.sec}
                       onClick={() => updateSettings({ redReminderIntervalSec: opt.sec })}
-                      className={`rounded-md border px-2.5 py-1 text-[0.75rem] font-semibold ${
+                      className={`rounded-md border px-2.5 py-1 text-sm font-semibold ${
                         settings.redReminderIntervalSec === opt.sec
                           ? 'border-cyan-500 bg-cyan-500/15 text-cyan-800 dark:text-cyan-200'
                           : 'border-[var(--vigil-border)] text-[var(--vigil-text-muted)] hover:bg-slate-500/10'
@@ -446,66 +298,67 @@ export const SettingsPage: React.FC = () => {
               {/* Audition / Test Every Sound Level + Stop Test (NEVER triggers operational alerts!) */}
               <div className="space-y-2 pt-2 border-t border-[var(--vigil-border-subtle)]">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-semibold">
-                    Nghe thử từng mức âm (không tạo cảnh báo thật)
+                  <span className="text-sm font-semibold">
+                    Nghe thử
                   </span>
                   <button
                     type="button"
                     onClick={() => stopTestAlarm()}
                     disabled={audioState.activeMode !== 'TEST'}
-                    className="inline-flex items-center gap-1 rounded border border-[var(--vigil-border)] bg-[var(--vigil-surface)] px-2.5 py-1 text-xs font-semibold disabled:opacity-45 hover:bg-slate-500/10"
+                    className="inline-flex items-center gap-1 rounded border border-[var(--vigil-border)] bg-[var(--vigil-surface)] lg:min-h-9 px-3 py-1 text-sm font-semibold disabled:opacity-45 hover:bg-slate-500/10"
                   >
                     <Square className="h-3 w-3" aria-hidden="true" />
-                    Dừng thử
+                    Dừng
                   </button>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   <button
                     type="button"
                     onClick={() => void playTestAlarm('YELLOW')}
-                    className="inline-flex items-center gap-1 rounded border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-800 dark:text-amber-300 hover:bg-amber-500/20"
+                    className="inline-flex items-center gap-1 rounded border border-amber-500/40 bg-amber-500/10 lg:min-h-9 px-3 py-1 text-sm font-semibold text-amber-800 dark:text-amber-300 hover:bg-amber-500/20"
                   >
                     <Play className="h-3 w-3" aria-hidden="true" />
-                    Thử YELLOW (1,4s)
+                    YELLOW
                   </button>
                   <button
                     type="button"
                     onClick={() => void playTestAlarm('RED')}
-                    className="inline-flex items-center gap-1 rounded border border-red-500/45 bg-red-600 px-2.5 py-1 text-xs font-bold text-white hover:bg-red-500"
+                    className="inline-flex items-center gap-1 rounded border border-red-500/45 bg-red-600 lg:min-h-9 px-3 py-1 text-sm font-bold text-white hover:bg-red-500"
                   >
                     <Play className="h-3 w-3" aria-hidden="true" />
-                    Thử RED (loop 1,8s)
+                    RED
                   </button>
                   <button
                     type="button"
                     onClick={() => void playTestAlarm('GRAY')}
-                    className="inline-flex items-center gap-1 rounded border border-slate-500/40 bg-slate-500/12 px-2.5 py-1 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-500/20"
+                    className="inline-flex items-center gap-1 rounded border border-slate-500/40 bg-slate-500/12 lg:min-h-9 px-3 py-1 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-500/20"
                   >
                     <Play className="h-3 w-3" aria-hidden="true" />
-                    Thử GRAY (0,8s)
+                    GRAY
                   </button>
                   <button
                     type="button"
                     onClick={() => void playTestAlarm('ACK')}
-                    className="inline-flex items-center gap-1 rounded border border-cyan-500/40 bg-cyan-500/12 px-2.5 py-1 text-xs font-semibold text-cyan-800 dark:text-cyan-200 hover:bg-cyan-500/20"
+                    className="inline-flex items-center gap-1 rounded border border-cyan-500/40 bg-cyan-500/12 lg:min-h-9 px-3 py-1 text-sm font-semibold text-cyan-800 dark:text-cyan-200 hover:bg-cyan-500/20"
                   >
                     <Play className="h-3 w-3" aria-hidden="true" />
-                    Thử ACK (0,4s)
+                    ACK
                   </button>
                 </div>
               </div>
             </div>
-          </div>
-        </div>
+        <p className="text-sm text-[var(--vigil-text-muted)]">
+          Âm tự tổng hợp cho bản mẫu, không phải âm chứng nhận IEC/ISA/SCADA. Trình duyệt có thể tắt
+          tiếng khi tab chạy nền.
+        </p>
+      </TabPanel>
 
-        {/* Prototype Thresholds Tuning with Strict YELLOW < RED Validation & Labels */}
+      <TabPanel idPrefix="set" id="thresholds" active={tab === 'thresholds'}>
         <div className="vigil-card p-5 space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Sliders className="h-4 w-4 text-cyan-500" aria-hidden="true" />
-              <h3 className="text-sm font-bold">
-                Ngưỡng thử nghiệm bản mẫu (Kiểm tra YELLOW &lt; RED)
-              </h3>
+              <h2 className="text-base font-bold">Ngưỡng bản mẫu</h2>
             </div>
             <button
               type="button"
@@ -520,6 +373,10 @@ export const SettingsPage: React.FC = () => {
             </button>
           </div>
 
+          <p className="text-sm text-[var(--vigil-text-muted)]">
+            Chưa kiểm định. RED phải cao hơn YELLOW. Chống lặp không chặn RED.
+          </p>
+
           {thresholdErrors.length > 0 && (
             <div
               role="alert"
@@ -531,10 +388,10 @@ export const SettingsPage: React.FC = () => {
             </div>
           )}
 
-          <div className="space-y-3 text-xs">
+          <div className="grid grid-cols-1 gap-x-8 gap-y-5 text-sm md:grid-cols-2">
             <label htmlFor="thresh-yellow-closure" className="block">
               <div className="flex justify-between font-medium">
-                <span>Thời gian nhắm mắt → YELLOW (giây)</span>
+                <span>Nhắm mắt → YELLOW</span>
                 <span className="font-mono-tabular">{settings.thresholds.yellowClosureSec}s</span>
               </div>
               <input
@@ -552,7 +409,7 @@ export const SettingsPage: React.FC = () => {
 
             <label htmlFor="thresh-red-closure" className="block">
               <div className="flex justify-between font-medium">
-                <span>Thời gian nhắm mắt → RED (giây — phải lớn hơn YELLOW)</span>
+                <span>Nhắm mắt → RED</span>
                 <span className="font-mono-tabular">{settings.thresholds.redClosureSec}s</span>
               </div>
               <input
@@ -570,7 +427,7 @@ export const SettingsPage: React.FC = () => {
 
             <label htmlFor="thresh-yellow-perclos" className="block">
               <div className="flex justify-between font-medium">
-                <span>PERCLOS → YELLOW (%)</span>
+                <span>PERCLOS → YELLOW</span>
                 <span className="font-mono-tabular">{settings.thresholds.yellowPerclosPct}%</span>
               </div>
               <input
@@ -588,7 +445,7 @@ export const SettingsPage: React.FC = () => {
 
             <label htmlFor="thresh-red-perclos" className="block">
               <div className="flex justify-between font-medium">
-                <span>PERCLOS → RED (% — phải lớn hơn YELLOW)</span>
+                <span>PERCLOS → RED</span>
                 <span className="font-mono-tabular">{settings.thresholds.redPerclosPct}%</span>
               </div>
               <input
@@ -606,7 +463,7 @@ export const SettingsPage: React.FC = () => {
 
             <label htmlFor="thresh-ema" className="block">
               <div className="flex justify-between font-medium">
-                <span>Hệ số làm mượt EMA (α)</span>
+                <span>Làm mượt (EMA α)</span>
                 <span className="font-mono-tabular">{settings.thresholds.smoothingAlpha}</span>
               </div>
               <input
@@ -624,7 +481,7 @@ export const SettingsPage: React.FC = () => {
 
             <label htmlFor="thresh-cooldown" className="block">
               <div className="flex justify-between font-medium">
-                <span>Chống lặp YELLOW Cooldown (giây — KHÔNG bao giờ chặn RED)</span>
+                <span>Chống lặp YELLOW</span>
                 <span className="font-mono-tabular">
                   {Math.round(settings.thresholds.yellowCooldownMs / 1000)}s
                 </span>
@@ -645,26 +502,50 @@ export const SettingsPage: React.FC = () => {
             </label>
           </div>
         </div>
-      </div>
+      </TabPanel>
 
-      {/* Local Data Management, Safe Migration Status & Wipe */}
+      <TabPanel idPrefix="set" id="privacy" active={tab === 'privacy'}>
+        <div className="vigil-card space-y-4 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-base font-bold">Hình ảnh không rời khỏi máy bạn</h2>
+          {cameraStatus === 'ACTIVE' && (
+            <button
+              type="button"
+              onClick={() => stopLiveCamera('Người dùng tắt camera tại trang Cài đặt & Bảo mật.')}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-500"
+            >
+              <CameraOff className="h-3.5 w-3.5" aria-hidden="true" />
+              Tắt camera ngay
+            </button>
+          )}
+          </div>
+          <dl className="grid grid-cols-1 gap-x-8 gap-y-4 text-sm md:grid-cols-2">
+            {PRIVACY_FACTS.map(([k, v]) => (
+              <div key={k}>
+                <dt className="font-semibold">{k}</dt>
+                <dd className="mt-0.5 text-[var(--vigil-text-muted)]">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="flex items-start gap-2 rounded-lg bg-[var(--vigil-surface-elevated)] p-3 text-sm font-medium">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            Máy dùng chung? Xuất JSON rồi xóa dữ liệu trước khi rời đi.
+          </p>
+        </div>
+
       <div className="vigil-card p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Lock className="h-4 w-4 text-cyan-500" aria-hidden="true" />
             <div>
-              <h3 className="text-sm font-bold">Quản lý dữ liệu phi hình ảnh cục bộ &amp; Sao lưu</h3>
+              <h2 className="text-base font-bold">Dữ liệu trên máy này</h2>
               <p className="text-sm text-[var(--vigil-text-muted)]">
-                Dung lượng LocalStorage VIGIL:{' '}
-                <strong className="font-mono-tabular">{storageKB} KB</strong> (không gồm video/ảnh
-                webcam) ·{' '}
-                {backupAvailable ? (
-                  <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300 font-medium">
+                <strong className="font-mono-tabular">{storageKB} KB</strong>, không có hình webcam.
+                {backupAvailable && (
+                  <span className="ml-1 inline-flex items-center gap-1 font-medium">
                     <Database className="h-3 w-3" aria-hidden="true" />
-                    Đã giữ bản sao lưu migration v1
+                    Còn bản sao lưu v1
                   </span>
-                ) : (
-                  <span>Schema v2 đang hoạt động</span>
                 )}
               </p>
               {storageStatus.lastError && (
@@ -679,7 +560,7 @@ export const SettingsPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setConfirmWipe(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/45 bg-red-500/10 px-3.5 py-2 text-xs font-bold text-red-700 dark:text-red-300 hover:bg-red-500/20"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/45 bg-red-500/10 min-h-11 px-4 py-2 text-sm font-semibold text-red-700 dark:text-red-300 hover:bg-red-500/20"
             >
               <Trash2 className="h-4 w-4" aria-hidden="true" />
               Xóa toàn bộ dữ liệu cục bộ
@@ -687,7 +568,7 @@ export const SettingsPage: React.FC = () => {
           ) : (
             <div className="flex items-center gap-2">
               <span className="text-xs font-semibold text-red-600 dark:text-red-300">
-                Xác nhận xóa sạch mọi dữ liệu đã lưu trên trình duyệt này?
+                Xóa hết, không khôi phục được?
               </span>
               <button
                 type="button"
@@ -718,6 +599,7 @@ export const SettingsPage: React.FC = () => {
           </div>
         )}
       </div>
+      </TabPanel>
     </div>
   );
 };

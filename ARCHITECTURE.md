@@ -36,7 +36,7 @@ vigil/
 │   │   └── VigilContext.tsx       # State trung tâm đồng bộ CV, DEMO MODE, Alerts, Rest, Handover, Ideation, Testing
 │   ├── components/
 │   │   ├── layout/                # Sidebar (desktop 240px/68px + mobile Sheet drawer), TopBar, DemoControlBar (thu gọn được)
-│   │   ├── dashboard/             # StatusActionBanner, SummaryCardsGrid (4 thẻ), TelemetryChartsPanel (3 biểu đồ đồng bộ), EventLogTable (6 cột)
+│   │   ├── dashboard/             # StatusActionBanner, TelemetryChartsPanel (3 biểu đồ đồng bộ), EventLogTable (6 cột)
 │   │   └── common/                # StatusBadge, ProvenanceBadge, InfoTooltip, WebcamMonitorCard, CameraConsentModal, RestScreenOverlay, RubricChecklistCard
 │   ├── pages/                     # 11 trang chức năng độc lập
 │   └── test/                      # Bộ kiểm thử đơn vị và tích hợp UI (Vitest)

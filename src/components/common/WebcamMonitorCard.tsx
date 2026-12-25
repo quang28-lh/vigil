@@ -132,21 +132,21 @@ export const WebcamMonitorCard: React.FC<WebcamMonitorCardProps> = ({ compact = 
   // Camera state descriptive title (distinguishing all 6 real states)
   const cameraStateLabel =
     operationMode === 'DEMO'
-      ? 'Khung giám sát mô phỏng (DEMO)'
+      ? 'Mô phỏng (DEMO)'
       : cameraStatus === 'REQUESTING'
-        ? 'Đang xin quyền truy cập camera...'
+        ? 'Đang xin quyền camera...'
         : cameraStatus === 'INITIALIZING'
-          ? 'Đang khởi tạo mô hình nhận diện cục bộ...'
+          ? 'Đang khởi tạo...'
           : cameraStatus === 'ACTIVE'
             ? currentSample && !currentSample.faceDetected
-              ? 'Camera đang nhận hình · Mất khuôn mặt'
+              ? 'Camera bật · Mất khuôn mặt'
               : currentSample && currentSample.qualityStatus !== 'GOOD'
-                ? 'Camera đang nhận hình · Chất lượng kém'
-                : 'Camera cục bộ đang nhận hình'
+                ? 'Camera bật · Hình kém'
+                : 'Camera bật'
             : cameraStatus === 'DENIED'
-              ? 'Camera bị từ chối quyền truy cập'
+              ? 'Camera bị từ chối'
               : cameraStatus === 'ERROR'
-                ? 'Lỗi khởi tạo camera / nhận diện'
+                ? 'Lỗi camera'
                 : 'Camera đang tắt';
 
   // Smooth biometric parameters strictly ONLY for DEMO mode when face is visible
@@ -185,18 +185,18 @@ export const WebcamMonitorCard: React.FC<WebcamMonitorCardProps> = ({ compact = 
             type="button"
             onClick={() => updateSettings({ showLandmarks: !settings.showLandmarks })}
             aria-pressed={settings.showLandmarks}
-            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-2.5 text-xs font-medium hover:bg-slate-500/10"
+            className="inline-flex h-11 items-center gap-1.5 rounded-md border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-2.5 text-xs font-medium hover:bg-slate-500/10"
             title="Bật hoặc tắt hiển thị điểm đặc trưng khuôn mặt"
           >
             {settings.showLandmarks ? (
               <>
                 <Eye className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-400" aria-hidden="true" />
-                <span>Landmarks: Bật</span>
+                <span>Điểm mặt: bật</span>
               </>
             ) : (
               <>
                 <EyeOff className="h-3.5 w-3.5 text-[var(--vigil-text-muted)]" aria-hidden="true" />
-                <span>Landmarks: Tắt</span>
+                <span>Điểm mặt: tắt</span>
               </>
             )}
           </button>
@@ -205,7 +205,7 @@ export const WebcamMonitorCard: React.FC<WebcamMonitorCardProps> = ({ compact = 
             <button
               type="button"
               onClick={() => switchToDemoMode('alert')}
-              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-cyan-500/40 bg-cyan-500/10 px-2.5 text-xs font-semibold text-cyan-700 dark:text-cyan-300 hover:bg-cyan-500/18"
+              className="inline-flex h-11 items-center gap-1.5 rounded-md border border-cyan-500/40 bg-cyan-500/10 px-2.5 text-xs font-semibold text-cyan-700 dark:text-cyan-300 hover:bg-cyan-500/18"
             >
               <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Chế độ DEMO</span>
@@ -219,7 +219,7 @@ export const WebcamMonitorCard: React.FC<WebcamMonitorCardProps> = ({ compact = 
             <button
               type="button"
               onClick={() => stopLiveCamera('Người dùng nhấn tắt camera.')}
-              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-red-500/40 bg-red-500/10 px-3 text-xs font-semibold text-red-700 dark:text-red-300 hover:bg-red-500/18"
+              className="inline-flex h-11 items-center gap-1.5 rounded-md border border-red-500/40 bg-red-500/10 px-3 text-xs font-semibold text-red-700 dark:text-red-300 hover:bg-red-500/18"
             >
               <CameraOff className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Tắt camera</span>
@@ -228,7 +228,7 @@ export const WebcamMonitorCard: React.FC<WebcamMonitorCardProps> = ({ compact = 
             <button
               type="button"
               onClick={requestLiveCamera}
-              className="inline-flex h-8 items-center gap-1.5 rounded-md bg-cyan-600 px-3 text-xs font-semibold text-white hover:bg-cyan-500 dark:bg-cyan-500 dark:text-slate-950 dark:hover:bg-cyan-400"
+              className="inline-flex h-11 items-center gap-1.5 rounded-md bg-cyan-600 px-3 text-xs font-semibold text-white hover:bg-cyan-500 dark:bg-cyan-500 dark:text-slate-950 dark:hover:bg-cyan-400"
             >
               <Camera className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Bật camera</span>
@@ -258,7 +258,7 @@ export const WebcamMonitorCard: React.FC<WebcamMonitorCardProps> = ({ compact = 
                 <div className="absolute inset-0 flex items-center justify-center bg-slate-950/65 p-4">
                   <div className="flex items-center gap-2.5 rounded-lg border border-cyan-500/40 bg-slate-950/90 px-4 py-3 text-sm text-cyan-200">
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                    <span>Đang khởi tạo MediaPipe Face Landmarker cục bộ...</span>
+                    <span>Đang khởi tạo...</span>
                   </div>
                 </div>
               )}
@@ -269,7 +269,7 @@ export const WebcamMonitorCard: React.FC<WebcamMonitorCardProps> = ({ compact = 
                     <AlertCircle className="h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
                     <span>
                       {currentSample.qualityReason ??
-                        'Không phát hiện rõ khuôn mặt — trạng thái chuyển GRAY (Không đủ dữ liệu).'}
+                        'Không thấy rõ khuôn mặt, chuyển sang GRAY.'}
                     </span>
                   </div>
                 )}
@@ -280,11 +280,8 @@ export const WebcamMonitorCard: React.FC<WebcamMonitorCardProps> = ({ compact = 
         {operationMode === 'LIVE' && cameraStatus === 'REQUESTING' && (
           <div className="flex h-full w-full flex-col items-center justify-center gap-3 p-6 text-center text-slate-200">
             <Loader2 className="h-8 w-8 animate-spin text-cyan-400" aria-hidden="true" />
-            <p className="text-sm font-semibold">Đang xin quyền truy cập camera từ trình duyệt...</p>
-            <p className="max-w-md text-sm text-slate-400">
-              Vui lòng chọn &ldquo;Cho phép&rdquo; trên thanh thông báo của trình duyệt. Dữ liệu chỉ
-              xử lý cục bộ, không tải lên máy chủ.
-            </p>
+            <p className="text-sm font-semibold">Bấm “Cho phép” trên trình duyệt</p>
+            <p className="max-w-md text-sm text-slate-400">Hình chỉ xử lý trên máy này.</p>
           </div>
         )}
 
@@ -304,21 +301,19 @@ export const WebcamMonitorCard: React.FC<WebcamMonitorCardProps> = ({ compact = 
               <div className="relative z-10 flex max-w-md flex-col items-center gap-2.5 rounded-xl border border-slate-600/60 bg-slate-900/92 px-6 py-5 text-center">
                 <ShieldAlert className="h-8 w-8 text-slate-400" aria-hidden="true" />
                 <div className="text-sm font-bold text-slate-100">
-                  Không đủ dữ liệu · Ống kính bị che / thiếu sáng (DEMO)
+                  Ống kính bị che (DEMO)
                 </div>
                 <p className="text-sm leading-relaxed text-slate-400">
-                  Độ sáng khung hình: 9/255 · Độ tin cậy điểm mặt: 12%. Hệ thống chuyển GRAY thay vì
-                  báo an toàn giả.
+                  Không đủ dữ liệu nên hiện GRAY, không báo an toàn giả.
                 </p>
               </div>
             ) : isRestingDemo ? (
               <div className="relative z-10 flex max-w-md flex-col items-center gap-2 rounded-xl border border-emerald-500/35 bg-slate-900/88 px-6 py-5 text-center">
                 <div className="text-sm font-bold text-emerald-300">
-                  Tạm dừng giám sát · Người trực đang nghỉ ngơi (DEMO)
+                  Đang nghỉ (DEMO)
                 </div>
                 <p className="text-sm text-slate-400">
-                  Vị trí trực đã bàn giao; đồng hồ giám sát thị giác tạm nghỉ trong giai đoạn phục
-                  hồi.
+                  Vị trí đã bàn giao, tạm dừng giám sát.
                 </p>
               </div>
             ) : (
@@ -477,7 +472,7 @@ export const WebcamMonitorCard: React.FC<WebcamMonitorCardProps> = ({ compact = 
 
             <div className="pointer-events-none absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-md border border-cyan-500/35 bg-slate-950/85 px-2.5 py-1 text-xs font-semibold text-cyan-300">
               <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
-              MÔ PHỎNG (DEMO) · KHÔNG DÙNG WEBCAM
+              DEMO · không dùng webcam
             </div>
           </div>
         )}
@@ -494,19 +489,19 @@ export const WebcamMonitorCard: React.FC<WebcamMonitorCardProps> = ({ compact = 
                 {cameraStatus === 'DENIED'
                   ? 'Quyền truy cập camera đã bị từ chối'
                   : cameraStatus === 'ERROR'
-                    ? 'Không thể khởi tạo camera hoặc mô hình nhận diện'
-                    : 'Camera đang tắt (Mặc định bảo vệ quyền riêng tư)'}
+                    ? 'Không khởi tạo được camera'
+                    : 'Camera đang tắt'}
               </p>
               <p className="text-sm leading-relaxed text-slate-400">
                 {cameraError ??
-                  'Trạng thái hiện tại là GRAY – Không đủ dữ liệu. Mọi chỉ số thị giác hiện "Chưa đo" và không dùng dữ liệu giả.'}
+                  'Chưa có số đo. Hình chỉ xử lý trên máy này, không lưu lại.'}
               </p>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
               <button
                 type="button"
                 onClick={requestLiveCamera}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-cyan-500 px-4 text-sm font-semibold text-slate-950 hover:bg-cyan-400"
+                className="inline-flex h-11 items-center gap-1.5 rounded-lg bg-cyan-500 px-4 text-sm font-semibold text-slate-950 hover:bg-cyan-400"
               >
                 <Camera className="h-4 w-4" aria-hidden="true" />
                 {cameraStatus === 'DENIED' || cameraStatus === 'ERROR'
@@ -516,7 +511,7 @@ export const WebcamMonitorCard: React.FC<WebcamMonitorCardProps> = ({ compact = 
               <button
                 type="button"
                 onClick={() => switchToDemoMode('alert')}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/12 px-4 text-sm font-semibold text-cyan-300 hover:bg-cyan-500/20"
+                className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/12 px-4 text-sm font-semibold text-cyan-300 hover:bg-cyan-500/20"
               >
                 <FlaskConical className="h-4 w-4" aria-hidden="true" />
                 Chuyển sang DEMO
@@ -555,7 +550,7 @@ export const WebcamMonitorCard: React.FC<WebcamMonitorCardProps> = ({ compact = 
               </strong>
             </span>
           </div>
-          <span className="text-xs text-slate-400">Xử lý cục bộ · Không lưu video</span>
+          <span className="text-xs text-slate-400">Không lưu hình</span>
         </div>
       </div>
     </div>

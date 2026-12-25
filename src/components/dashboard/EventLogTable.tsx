@@ -59,15 +59,12 @@ export const EventLogTable: React.FC<EventLogTableProps> = React.memo(
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <h2 className="text-base font-bold">
-              Nhật ký sự kiện ({filteredLogs.length}
+              Nhật ký ({filteredLogs.length}
               {filteredLogs.length !== eventLogs.length ? ` / ${eventLogs.length}` : ''})
             </h2>
-            <p className="text-sm text-[var(--vigil-text-muted)]">
-              Tách biệt rõ sự kiện trình diễn DEMO, camera trực tiếp bản mẫu và dữ liệu người dùng
-              nhập.
-            </p>
           </div>
 
+          {eventLogs.length > 0 && (
           <div className="flex flex-wrap items-center gap-2">
             {/* Search input */}
             <div className="relative flex-1 min-w-[190px] sm:flex-none">
@@ -113,11 +110,12 @@ export const EventLogTable: React.FC<EventLogTableProps> = React.memo(
               <option value="DEMO">Mô phỏng (DEMO)</option>
             </select>
           </div>
+          )}
         </div>
 
         {/* Dedicated scrollable table container — prevents page horizontal overflow on 390px */}
         {filteredLogs.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] p-6 text-center text-sm text-[var(--vigil-text-muted)]">
+          <div className="text-sm text-[var(--vigil-text-muted)]">
             {eventLogs.length === 0
               ? 'Chưa có sự kiện nào được ghi nhận trong phiên này.'
               : 'Không có sự kiện nào phù hợp với bộ lọc hiện tại.'}
@@ -126,14 +124,14 @@ export const EventLogTable: React.FC<EventLogTableProps> = React.memo(
           <div className="overflow-x-auto rounded-lg border border-[var(--vigil-border)]">
             <table className="w-full min-w-[760px] text-left text-sm border-collapse">
               <thead>
-                <tr className="border-b border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] text-xs uppercase tracking-wide text-[var(--vigil-text-muted)]">
+                <tr className="border-b border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] text-xs text-[var(--vigil-text-muted)]">
                   <th className="px-3.5 py-2.5 font-semibold whitespace-nowrap">Thời gian</th>
                   <th className="px-3.5 py-2.5 font-semibold whitespace-nowrap">Mức độ</th>
                   <th className="px-3.5 py-2.5 font-semibold">Sự kiện</th>
                   <th className="px-3.5 py-2.5 font-semibold">Mô tả</th>
                   <th className="px-3.5 py-2.5 font-semibold whitespace-nowrap">Nguồn</th>
                   <th className="px-3.5 py-2.5 font-semibold text-right whitespace-nowrap">
-                    Thao tác liên quan
+                    Mở
                   </th>
                 </tr>
               </thead>

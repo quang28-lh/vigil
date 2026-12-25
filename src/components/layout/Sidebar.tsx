@@ -267,14 +267,8 @@ export const Sidebar: React.FC = () => {
 
         {!sidebarCollapsed && (
           <div className="border-t border-[var(--vigil-border)] px-3.5 py-3">
-            <div className="rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-3 py-2.5">
-              <p className="text-sm font-semibold text-cyan-700 dark:text-cyan-400">
-                Detect Early. Rest on Time. Stay Safe.
-              </p>
-              <p className="mt-1 text-sm leading-snug text-[var(--vigil-text-muted)]">
-                Bản mẫu nghiên cứu học thuật — không thay thế hệ thống an toàn đã kiểm định.
-              </p>
-            </div>
+            <p className="text-sm font-semibold">Detect Early. Rest on Time. Stay Safe.</p>
+            <p className="mt-0.5 text-xs text-[var(--vigil-text-muted)]">Bản mẫu học thuật, chưa kiểm định.</p>
           </div>
         )}
       </aside>

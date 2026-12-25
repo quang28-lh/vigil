@@ -44,7 +44,6 @@ export const StatusActionBanner: React.FC = () => {
     audioState,
     enableAlarmAudio,
     currentSample,
-    settings,
     selfReportedFatigue,
     activeHandover,
     initiateHandover,
@@ -66,10 +65,10 @@ export const StatusActionBanner: React.FC = () => {
   const provenance = currentSample?.provenance ?? alertEvaluation.provenance;
   const provenanceNote =
     provenance === 'DEMO'
-      ? 'Nguồn mẫu: Mô phỏng (DEMO)'
+      ? 'Nguồn: mô phỏng DEMO'
       : provenance === 'LIVE_PROTOTYPE'
-        ? 'Nguồn mẫu: Camera cục bộ'
-        : 'Nguồn mẫu: Người dùng nhập';
+        ? 'Nguồn: camera cục bộ'
+        : 'Nguồn: người dùng nhập';
 
   const activeIncident = activeRedIncident ?? activeYellowIncident;
   const isAcked = Boolean(activeIncident?.acknowledgedAt);
@@ -79,17 +78,20 @@ export const StatusActionBanner: React.FC = () => {
   const displayReasons: string[] = [];
   if (isSelfHighFatigue) {
     displayReasons.push(
-      `Người trực đã tự báo rất buồn ngủ${selfReportedFatigue.note ? ` (${selfReportedFatigue.note})` : ''} — trạng thái hành động bền vững dù cảm biến CV hiện là ${alertEvaluation.level}.`,
+      `Tự báo được ưu tiên hơn camera (camera đang báo ${alertEvaluation.level}).`,
     );
   }
   if (cameraLostDuringRed && activeRedIncident) {
     displayReasons.push(
-      `Sự kiện RED (phát sinh lúc ${formatClock(activeRedIncident.occurredAt)}) chưa được xử lý. Tín hiệu camera hiện mất (GRAY – Chưa đo) chỉ cập nhật chất lượng camera, KHÔNG xóa RED hay ghi nhận hồi phục.`,
+      `RED lúc ${formatClock(activeRedIncident.occurredAt)} chưa xử lý. Mất camera không xóa RED.`,
     );
   }
-  alertEvaluation.reasons.slice(0, displayReasons.length > 0 ? 2 : 3).forEach((r) => {
-    if (!displayReasons.includes(r)) displayReasons.push(r);
-  });
+  // A quiet GREEN needs no list of reasons
+  if (effectiveLevel !== 'GREEN') {
+    alertEvaluation.reasons.slice(0, displayReasons.length > 0 ? 2 : 3).forEach((r) => {
+      if (!displayReasons.includes(r)) displayReasons.push(r);
+    });
+  }
 
   const headline = isSelfHighFatigue
     ? 'ƯU TIÊN HỖ TRỢ · NGƯỜI TRỰC TỰ BÁO RẤT BUỒN NGỦ'
@@ -97,13 +99,14 @@ export const StatusActionBanner: React.FC = () => {
       ? 'RED · NGUY CƠ CAO (CHƯA XỬ LÝ)'
       : `${alertEvaluation.level} · ${alertEvaluation.title}`;
 
-  const subline = effectiveLevel === 'RED'
-      ? guidance.recommendedAction
+  const subline =
+    effectiveLevel === 'RED'
+      ? 'Bàn giao vị trí rồi đi nghỉ. Không cố làm tiếp.'
       : effectiveLevel === 'YELLOW'
-        ? 'Xuất hiện các chỉ báo mệt mỏi cần lưu ý. Chuẩn bị sắp xếp nghỉ sớm hoặc yêu cầu đồng nghiệp sẵn sàng hỗ trợ.'
+        ? 'Có dấu hiệu mệt. Nghỉ sớm hoặc gọi đồng nghiệp.'
         : effectiveLevel === 'GREEN'
-          ? 'Chưa phát hiện dấu hiệu nguy cơ rõ ràng — không khẳng định trạng thái an toàn tuyệt đối. Tiếp tục theo dõi và tuân thủ lịch nghỉ.'
-          : 'Không đủ dữ liệu tin cậy để đánh giá mức tỉnh táo. Không coi đây là trạng thái an toàn và không tự chuyển về GREEN khi dừng âm.';
+          ? 'Chưa phát hiện dấu hiệu mệt. Không có nghĩa là chắc chắn an toàn.'
+          : 'Chưa đủ dữ liệu để đánh giá. Đừng coi đây là an toàn.';
 
   const headlineColor =
     effectiveLevel === 'GREEN'
@@ -288,19 +291,12 @@ export const StatusActionBanner: React.FC = () => {
 
               {/* Truthful Audio Runtime Status Badge */}
               <AudioStatusBadge audioState={audioState} />
-              <span className="text-xs font-medium text-[var(--vigil-text-muted)]">
-                {audioState.profile === 'INDUSTRIAL_SIM' ? 'Chuông gốc VIGIL' : 'Âm êm dịu · khác chuông gốc'}
-              </span>
 
               {/* Explicit ACK Badge (separate from Mute & Resolved!) */}
               {isAcked && activeIncident?.acknowledgedAt && (
                 <span className="inline-flex items-center gap-1 rounded border border-cyan-500/40 bg-cyan-500/12 px-2 py-0.5 text-xs font-semibold text-cyan-800 dark:text-cyan-300">
                   <Check className="h-3 w-3" aria-hidden="true" />
-                  Đã ACK lúc {formatClock(activeIncident.acknowledgedAt)} (chưa hết nguy cơ
-                  {activeIncident.level === 'RED' && settings.redReminderIntervalSec > 0
-                    ? ` · nhắc sau ${settings.redReminderIntervalSec}s`
-                    : ''}
-                  )
+                  Đã ACK lúc {formatClock(activeIncident.acknowledgedAt)} · chưa xử lý xong
                 </span>
               )}
 
@@ -329,7 +325,7 @@ export const StatusActionBanner: React.FC = () => {
               {cameraLostDuringRed && (
                 <span className="inline-flex items-center gap-1 rounded border border-slate-500/45 bg-slate-500/15 px-2 py-0.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
                   <CameraOff className="h-3 w-3" aria-hidden="true" />
-                  Chất lượng camera: GRAY (Chưa đo) — RED vẫn giữ hiệu lực
+                  Chất lượng camera: GRAY · RED vẫn hiệu lực
                 </span>
               )}
 

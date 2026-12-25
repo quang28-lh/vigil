@@ -1,9 +1,7 @@
 import React, { useState } from 'react';
 import {
-  AlertCircle,
   CheckCircle2,
   Download,
-  FileBarChart2,
   FileJson,
   Filter,
   Printer,
@@ -11,6 +9,8 @@ import {
 } from 'lucide-react';
 import { useVigil } from '../store/VigilContext';
 import type { DataProvenance } from '../types/vigil';
+import { Disclosure } from '../components/common/Disclosure';
+import { TabPanel, Tabs } from '../components/common/Tabs';
 import { ProvenanceBadge } from '../components/common/ProvenanceBadge';
 import { RubricChecklistCard } from '../components/common/RubricChecklistCard';
 import { downloadTextFile, exportFullReportToCsv } from '../engine/storage';
@@ -27,7 +27,15 @@ import {
   isAcademicThinkAloud,
 } from '../engine/academicHelpers';
 
+const REPORT_TABS = [
+  { id: 'summary', label: 'Tổng hợp' },
+  { id: 'rubric', label: 'Tiêu chí chấm' },
+  { id: 'log', label: 'Nhật ký' },
+  { id: 'import', label: 'Nhập hồ sơ' },
+] as const;
+
 export const ReportsPage: React.FC = () => {
+  const [tab, setTab] = useState<(typeof REPORT_TABS)[number]['id']>('summary');
   const {
     eventLogs,
     restLogs,
@@ -136,46 +144,72 @@ export const ReportsPage: React.FC = () => {
       importPreview.duplicateIds.handoverHistory.length
     : 0;
 
+  const sources: { badge: React.ReactNode; rows: [string, string | number][] }[] = [
+    {
+      badge: <ProvenanceBadge provenance="USER_INPUT" />,
+      rows: [
+        ['Ý tưởng hoàn chỉnh', academicCompleteIdeas.length],
+        ['Bản nháp (không tính)', academicDraftIdeasCount],
+        ['Cụm ý tưởng', `${distinctClusters}/5`],
+        ['Phương án', academicOptions.length],
+        ['Think Aloud', academicThinkAloud.length],
+        ['Khảo sát thật', userResearch.realSurveyFindings.filter((f) => f.purpose === 'ACADEMIC').length],
+        ['Nhật ký', userLogCount],
+      ],
+    },
+    {
+      badge: <ProvenanceBadge provenance="LIVE_PROTOTYPE" />,
+      rows: [
+        ['Sự kiện camera', liveLogCount],
+        ['Đường cơ sở', liveBaseline ? `EAR ${liveBaseline.alertEar.toFixed(3)}` : 'Chưa có'],
+        ['Lượt nghỉ', restLogs.length],
+        ['Tổng nghỉ', `${Math.floor(totalRestSec / 60)}p ${totalRestSec % 60}s`],
+        ['Phiếu bàn giao', handoverHistory.length],
+      ],
+    },
+    {
+      badge: <ProvenanceBadge provenance="DEMO" />,
+      rows: [['Sự kiện mô phỏng', demoLogCount]],
+    },
+    {
+      badge: (
+        <span className="inline-flex rounded-md border border-[var(--vigil-border)] px-2.5 py-1 text-xs font-semibold text-[var(--vigil-text-muted)]">
+          Kiểm thử QA · không tính
+        </span>
+      ),
+      rows: [
+        ['Ý tưởng', qaIdeasCount],
+        ['Think Aloud', qaThinkAloudCount],
+        ['Nhật ký', qaLogCount],
+      ],
+    },
+  ];
+
   return (
     <div className="space-y-5">
-      {/* Header & Export Toolbar */}
-      <div className="vigil-card p-5 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-500">
-            <FileBarChart2 className="h-5 w-5" aria-hidden="true" />
-          </div>
-          <div>
-            <h2 className="text-base font-bold">
-              Báo cáo tổng hợp học thuật – VIGIL (ED3280 · Nhóm 07)
-            </h2>
-            <p className="text-sm text-[var(--vigil-text-muted)]">
-              Phân tách minh bạch Học thuật (ACADEMIC), Kiểm thử phần mềm (QA), Trực tiếp bản mẫu
-              (LIVE) và Mô phỏng (DEMO).
-            </p>
-          </div>
-        </div>
-
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="vigil-display text-2xl font-semibold">Báo cáo nhóm 07 · ED3280</h2>
         <div className="no-print flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => exportFullReportToCsv({ eventLogs, restLogs, handoverHistory })}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-cyan-500 dark:bg-cyan-500 dark:text-slate-950"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-600 min-h-11 px-4 py-2 text-sm font-semibold text-white hover:bg-cyan-500 dark:bg-cyan-500 dark:text-slate-950"
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
-            Xuất CSV nhật ký
+            Xuất CSV
           </button>
           <button
             type="button"
             onClick={handleExportJson}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/12 px-3.5 py-2 text-xs font-semibold text-cyan-700 dark:text-cyan-300 hover:bg-cyan-500/20"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/12 min-h-11 px-4 py-2 text-sm font-semibold text-cyan-700 dark:text-cyan-300 hover:bg-cyan-500/20"
           >
             <FileJson className="h-3.5 w-3.5" aria-hidden="true" />
-            Xuất JSON hồ sơ (v2)
+            Xuất JSON
           </button>
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--vigil-border)] px-3.5 py-2 text-xs font-semibold hover:bg-slate-500/10"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--vigil-border)] min-h-11 px-4 py-2 text-sm font-semibold hover:bg-slate-500/10"
           >
             <Printer className="h-3.5 w-3.5" aria-hidden="true" />
             In / Lưu PDF
@@ -183,16 +217,156 @@ export const ReportsPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Schema-Validated Profile Export / Import with Preview & Merge Rules (Section 4) */}
+      <Tabs label="Phần của báo cáo" idPrefix="rep" items={REPORT_TABS} value={tab} onChange={setTab} />
+
+      <TabPanel idPrefix="rep" id="summary" active={tab === 'summary'}>
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
+          {sources.map((src, i) => (
+            <div key={i} className="vigil-card p-5">
+              {src.badge}
+              <dl className="mt-3 divide-y divide-[var(--vigil-border-subtle)] text-sm">
+                {src.rows.map(([k, v]) => (
+                  <div key={k} className="flex items-baseline justify-between gap-3 py-2">
+                    <dt className="text-[var(--vigil-text-muted)]">{k}</dt>
+                    <dd className="font-mono-tabular font-semibold">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          ))}
+        </div>
+
+        <div className="vigil-card p-5 space-y-3 text-sm">
+          <h2 className="text-base font-bold">Phương án nhóm đã chọn</h2>
+          <div className="space-y-2">
+            <div>
+              <strong>Chọn:</strong>{' '}
+              {evaluationRationale.selectedOptionName || (
+                <span className="text-[var(--vigil-text-muted)]">Chưa nhập</span>
+              )}
+            </div>
+            <div>
+              <strong>Lý do:</strong>{' '}
+              {evaluationRationale.selectionReason || (
+                <span className="text-[var(--vigil-text-muted)]">Chưa nhập</span>
+              )}
+            </div>
+            <div>
+              <strong>Bị loại:</strong>{' '}
+              {evaluationRationale.closestRejectedOptionName || (
+                <span className="text-[var(--vigil-text-muted)]">Chưa nhập</span>
+              )}
+            </div>
+            <div>
+              <strong>Thay đổi:</strong>{' '}
+              {evaluationRationale.productChangesApplied || (
+                <span className="text-[var(--vigil-text-muted)]">Chưa nhập</span>
+              )}
+            </div>
+          </div>
+          {academicThinkAloud.some((x) => x.proposedChanges) && (
+            <ul className="list-disc space-y-1 pl-4">
+              {academicThinkAloud
+                .filter((x) => x.proposedChanges)
+                .map((x) => (
+                  <li key={x.id}>
+                    Think Aloud {x.participantCode}: {x.proposedChanges}
+                  </li>
+                ))}
+            </ul>
+          )}
+        </div>
+
+        <Disclosure title="Giới hạn của bản mẫu" hint="Chưa kiểm chứng">
+          <ul className="max-w-[70ch] list-disc space-y-2 pl-4 text-sm">
+            <li>Chưa đo độ chính xác phát hiện ngủ gật. Độ bám điểm mặt không phải con số đó.</li>
+            <li>Chỉ đánh giá hiện tại, không dự báo trước nhiều phút.</li>
+            <li>Kính phản quang, phòng tối hoặc góc lệch sẽ đưa hệ thống về GRAY.</li>
+            <li>Không kết nối SCADA/PLC hay hệ thống gọi điều hành thật.</li>
+          </ul>
+        </Disclosure>
+      </TabPanel>
+
+      <TabPanel idPrefix="rep" id="rubric" active={tab === 'rubric'}>
+        <RubricChecklistCard />
+      </TabPanel>
+
+      <TabPanel idPrefix="rep" id="log" active={tab === 'log'}>
+      <div className="vigil-card p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Filter className="h-4 w-4 text-cyan-500" aria-hidden="true" />
+            <h3 className="text-sm font-bold">
+              Nhật ký theo nguồn ({filteredEvents.length})
+            </h3>
+          </div>
+          <div className="no-print flex flex-wrap gap-1.5 text-xs">
+            {(
+              [
+                ['ALL', 'Tất cả'],
+                ['USER_INPUT', 'Người dùng nhập'],
+                ['LIVE_PROTOTYPE', 'Camera'],
+                ['DEMO', 'DEMO'],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setProvenanceFilter(key)}
+                className={`rounded-md border px-2.5 py-1 font-medium ${
+                  provenanceFilter === key
+                    ? 'border-cyan-500 bg-cyan-500/15 text-cyan-700 dark:text-cyan-300'
+                    : 'border-[var(--vigil-border)] text-[var(--vigil-text-muted)] hover:bg-slate-500/10'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {filteredEvents.length === 0 ? (
+          <p className="text-sm text-[var(--vigil-text-muted)]">
+            Chưa có bản ghi.
+          </p>
+        ) : (
+          <div className="overflow-x-auto max-h-60 overflow-y-auto">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr className="border-b border-[var(--vigil-border)] text-[var(--vigil-text-muted)]">
+                  <th className="py-2 pr-3 font-semibold">Thời gian</th>
+                  <th className="py-2 pr-3 font-semibold">Sự kiện</th>
+                  <th className="py-2 pr-3 font-semibold">Chi tiết</th>
+                  <th className="py-2 font-semibold">Nguồn</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--vigil-border-subtle)]">
+                {filteredEvents.slice(0, 20).map((evt) => (
+                  <tr key={evt.id}>
+                    <td className="py-2 pr-3 font-mono-tabular whitespace-nowrap text-[var(--vigil-text-muted)]">
+                      {new Date(evt.timestamp).toLocaleTimeString('vi-VN', { hour12: false })}
+                    </td>
+                    <td className="py-2 pr-3 font-semibold">{evt.title}</td>
+                    <td className="py-2 pr-3 text-[var(--vigil-text-muted)]">{evt.detail}</td>
+                    <td className="py-2 whitespace-nowrap">
+                      <ProvenanceBadge provenance={evt.provenance} compact />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+      </TabPanel>
+
+      <TabPanel idPrefix="rep" id="import" active={tab === 'import'}>
       <div className="no-print vigil-card p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-sm font-bold">
-              Xuất / Nhập hồ sơ nhóm (Kiểm tra schema v2, phát hiện trùng ID, xem trước &amp; hợp nhất)
-            </h3>
+            <h2 className="text-base font-bold">Nhập hồ sơ nhóm</h2>
             <p className="text-sm text-[var(--vigil-text-muted)]">
-              Hồ sơ xuất cam kết <strong>không chứa ảnh khuôn mặt hay video webcam</strong>. Khi nhập
-              lại, hệ thống kiểm tra cấu trúc, hiển thị xem trước và không bao giờ âm thầm ghi đè.
+              Xem trước rồi mới hợp nhất, không tự ghi đè.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3 text-xs">
@@ -203,11 +377,11 @@ export const ReportsPage: React.FC = () => {
                 onChange={(e) => setIncludePaperImages(e.target.checked)}
                 className="h-4 w-4 accent-cyan-500"
               />
-              <span>Kèm ảnh bản mẫu giấy (không gồm webcam)</span>
+              <span>Xuất JSON kèm ảnh bản mẫu giấy</span>
             </label>
             <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--vigil-border)] bg-[var(--vigil-surface-elevated)] px-3 py-2 font-semibold hover:bg-slate-500/10">
               <Upload className="h-3.5 w-3.5 text-cyan-500" aria-hidden="true" />
-              <span>Chọn tệp JSON để xem trước &amp; nhập</span>
+              <span>Chọn tệp JSON</span>
               <input
                 type="file"
                 accept="application/json,.json"
@@ -234,15 +408,15 @@ export const ReportsPage: React.FC = () => {
             <div className="flex items-center justify-between gap-2">
               <strong className="text-sm">
                 {importPreview.valid
-                  ? 'Xem trước hồ sơ nhập (Schema hợp lệ)'
-                  : 'Từ chối nhập hồ sơ (Lỗi kiểm tra schema / bảo mật)'}
+                  ? 'Xem trước'
+                  : 'Không nhập được tệp này'}
               </strong>
               <button
                 type="button"
                 onClick={() => setImportPreview(null)}
                 className="text-xs text-[var(--vigil-text-muted)] hover:underline"
               >
-                Đóng xem trước
+                Đóng
               </button>
             </div>
 
@@ -283,16 +457,16 @@ export const ReportsPage: React.FC = () => {
 
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[var(--vigil-border)]">
                   <label className="flex items-center gap-2">
-                    <span className="font-semibold">Quy tắc hợp nhất khi trùng ID:</span>
+                    <span className="font-semibold">Khi trùng ID:</span>
                     <select
                       aria-label="Chọn quy tắc hợp nhất khi trùng ID"
                       value={mergeStrategy}
                       onChange={(e) => setMergeStrategy(e.target.value as ImportMergeStrategy)}
                       className="rounded border border-[var(--vigil-border)] bg-[var(--vigil-surface)] px-2.5 py-1.5"
                     >
-                      <option value="SKIP_DUPLICATES">Giữ bản hiện có (Bỏ qua bản trùng ID)</option>
-                      <option value="OVERWRITE_DUPLICATES">Cập nhật bản trùng ID bằng tệp nhập</option>
-                      <option value="CLONE_NEW_IDS">Giữ cả hai (Tạo ID mới cho bản nhập)</option>
+                      <option value="SKIP_DUPLICATES">Giữ bản hiện có</option>
+                      <option value="OVERWRITE_DUPLICATES">Thay bằng tệp nhập</option>
+                      <option value="CLONE_NEW_IDS">Giữ cả hai</option>
                     </select>
                   </label>
 
@@ -301,7 +475,7 @@ export const ReportsPage: React.FC = () => {
                     onClick={handleApplyImport}
                     className="rounded-lg bg-emerald-600 px-4 py-2 font-bold text-white hover:bg-emerald-500"
                   >
-                    Xác nhận hợp nhất vào hồ sơ cục bộ
+                    Hợp nhất
                   </button>
                 </div>
               </>
@@ -309,238 +483,7 @@ export const ReportsPage: React.FC = () => {
           </div>
         )}
       </div>
-
-      {/* 4-Way Provenance & Purpose Breakdown */}
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
-        <div className="vigil-card p-4 space-y-2">
-          <ProvenanceBadge provenance="USER_INPUT" />
-          <div className="text-xs text-[var(--vigil-text-muted)] space-y-1 pt-1">
-            <div>
-              Ý tưởng học thuật hoàn chỉnh:{' '}
-              <strong className="text-[var(--vigil-text)]">{academicCompleteIdeas.length}</strong> (
-              {distinctClusters}/5 cụm, {academicDraftIdeasCount} nháp chưa tính)
-            </div>
-            <div>
-              Phương án ma trận học thuật:{' '}
-              <strong className="text-[var(--vigil-text)]">{academicOptions.length}</strong>
-            </div>
-            <div>
-              Think Aloud học thuật:{' '}
-              <strong className="text-[var(--vigil-text)]">{academicThinkAloud.length}</strong>
-            </div>
-            <div>
-              Khảo sát thật nhóm nhập:{' '}
-              <strong className="text-[var(--vigil-text)]">
-                {userResearch.realSurveyFindings.filter((f) => f.purpose === 'ACADEMIC').length}
-              </strong>{' '}
-              · Log: {userLogCount}
-            </div>
-          </div>
-        </div>
-
-        <div className="vigil-card p-4 space-y-2">
-          <span className="inline-flex items-center rounded-md border border-amber-500/40 bg-amber-500/12 px-2.5 py-1 text-xs font-semibold text-amber-800 dark:text-amber-300">
-            KIỂM THỬ PHẦN MỀM (QA · Loại khỏi minh chứng)
-          </span>
-          <div className="text-xs text-[var(--vigil-text-muted)] space-y-1 pt-1">
-            <div>
-              Ý tưởng QA: <strong className="text-[var(--vigil-text)]">{qaIdeasCount}</strong>
-            </div>
-            <div>
-              Think Aloud QA: <strong className="text-[var(--vigil-text)]">{qaThinkAloudCount}</strong>
-            </div>
-            <div>
-              Nhật ký QA: <strong className="text-[var(--vigil-text)]">{qaLogCount}</strong>
-            </div>
-            <div>Không được tính vào chỉ tiêu học phần ED3280.</div>
-          </div>
-        </div>
-
-        <div className="vigil-card p-4 space-y-2">
-          <ProvenanceBadge provenance="LIVE_PROTOTYPE" />
-          <div className="text-xs text-[var(--vigil-text-muted)] space-y-1 pt-1">
-            <div>
-              Sự kiện phiên webcam cục bộ:{' '}
-              <strong className="text-[var(--vigil-text)]">{liveLogCount}</strong>
-            </div>
-            <div>
-              Baseline camera thật (LIVE):{' '}
-              <strong className="text-[var(--vigil-text)]">
-                {liveBaseline
-                  ? `Đã hiệu chỉnh (EAR ${liveBaseline.alertEar.toFixed(3)})`
-                  : 'Chưa hiệu chỉnh từ webcam thật'}
-              </strong>
-            </div>
-            <div>Không lưu ảnh/video khuôn mặt; baseline DEMO không dùng cho LIVE.</div>
-          </div>
-        </div>
-
-        <div className="vigil-card p-4 space-y-2">
-          <ProvenanceBadge provenance="DEMO" />
-          <div className="text-xs text-[var(--vigil-text-muted)] space-y-1 pt-1">
-            <div>
-              Sự kiện trình diễn mô phỏng:{' '}
-              <strong className="text-[var(--vigil-text)]">{demoLogCount}</strong>
-            </div>
-            <div>
-              Tổng lượt nghỉ đã ghi: <strong className="text-[var(--vigil-text)]">{restLogs.length}</strong> (
-              {Math.floor(totalRestSec / 60)}p {totalRestSec % 60}s)
-            </div>
-            <div>
-              Phiếu bàn giao đã lưu:{' '}
-              <strong className="text-[var(--vigil-text)]">{handoverHistory.length}</strong>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Key Decision & Unverified Limitations */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <div className="vigil-card p-5 space-y-3 text-xs">
-          <h3 className="text-sm font-bold">Kết quả lựa chọn phương án &amp; Cải tiến bản mẫu</h3>
-          <div className="vigil-card-elevated p-3 space-y-1.5">
-            <div>
-              <strong>Phương án lựa chọn:</strong>{' '}
-              {evaluationRationale.selectedOptionName || (
-                <span className="text-[var(--vigil-text-muted)]">Chưa nhập trong Ma trận đánh giá</span>
-              )}
-            </div>
-            <div>
-              <strong>Lý do chọn:</strong>{' '}
-              {evaluationRationale.selectionReason || (
-                <span className="text-[var(--vigil-text-muted)]">Chưa nhập</span>
-              )}
-            </div>
-            <div>
-              <strong>Phương án gần nhất bị loại:</strong>{' '}
-              {evaluationRationale.closestRejectedOptionName || (
-                <span className="text-[var(--vigil-text-muted)]">Chưa nhập</span>
-              )}
-            </div>
-            <div>
-              <strong>Thay đổi sản phẩm:</strong>{' '}
-              {evaluationRationale.productChangesApplied || (
-                <span className="text-[var(--vigil-text-muted)]">Chưa ghi nhận riêng</span>
-              )}
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <div className="font-semibold">Các cải tiến bản mẫu V1 → V2 &amp; từ Think Aloud:</div>
-            <ul className="list-disc pl-4 space-y-1 text-[var(--vigil-text-muted)]">
-              <li>Chuyển từ chỉ báo màu đơn lẻ (V1) sang đa kênh màu + biểu tượng + giải thích + hành động (V2).</li>
-              <li>Bổ sung trạng thái GRAY – Không đủ dữ liệu ngăn hiểu nhầm an toàn khi camera bị che/lỗi.</li>
-              <li>Bắt buộc bàn giao 4/4 hạng mục trước khi nghỉ toàn màn hình và chặn quay lại ca ở mức 1–2/5.</li>
-              {academicThinkAloud
-                .filter((s) => s.proposedChanges)
-                .map((s) => (
-                  <li key={s.id} className="text-[var(--vigil-text)]">
-                    [Think Aloud {s.participantCode}] {s.proposedChanges}
-                  </li>
-                ))}
-            </ul>
-          </div>
-        </div>
-
-        <div className="vigil-card p-5 space-y-3 text-xs">
-          <div className="flex items-center gap-2">
-            <AlertCircle className="h-4 w-4 text-amber-500" aria-hidden="true" />
-            <h3 className="text-sm font-bold">Các giới hạn chưa được kiểm chứng (Minh bạch khoa học)</h3>
-          </div>
-          <ul className="list-disc pl-4 space-y-2 leading-relaxed text-[var(--vigil-text-muted)]">
-            <li>
-              <strong className="text-[var(--vigil-text)]">Chưa có số liệu accuracy ngủ gật đã đo:</strong>{' '}
-              Không đồng nhất độ tin cậy bám điểm mặt MediaPipe với độ chính xác phát hiện ngủ gật.
-              Chưa có tập dữ liệu ground-truth ca đêm thực tế.
-            </li>
-            <li>
-              <strong className="text-[var(--vigil-text)]">Không dự báo trước nhiều phút:</strong>{' '}
-              Bản mẫu hiện chỉ đánh giá chỉ báo hiện thời và xu hướng ngắn hạn — không quảng bá tính
-              năng dự báo ngủ gật trước nhiều phút.
-            </li>
-            <li>
-              <strong className="text-[var(--vigil-text)]">Giới hạn thị giác máy tính:</strong> Kính
-              phản quang, phòng trực tối, góc camera lệch làm giảm chất lượng điểm mặt và đưa hệ
-              thống về GRAY.
-            </li>
-            <li>
-              <strong className="text-[var(--vigil-text)]">Không thay thế tổ chức vận hành:</strong>{' '}
-              VIGIL không kết nối SCADA/PLC hay hệ thống gọi điều hành thật.
-            </li>
-          </ul>
-        </div>
-      </div>
-
-      {/* Filtered Event Provenance Audit Table */}
-      <div className="vigil-card p-5 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Filter className="h-4 w-4 text-cyan-500" aria-hidden="true" />
-            <h3 className="text-sm font-bold">
-              Tra cứu nhật ký phân tách theo nguồn dữ liệu ({filteredEvents.length})
-            </h3>
-          </div>
-          <div className="no-print flex flex-wrap gap-1.5 text-xs">
-            {(
-              [
-                ['ALL', 'Tất cả'],
-                ['USER_INPUT', 'Người dùng nhập'],
-                ['LIVE_PROTOTYPE', 'Trực tiếp (Bản mẫu)'],
-                ['DEMO', 'Mô phỏng (DEMO)'],
-              ] as const
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setProvenanceFilter(key)}
-                className={`rounded-md border px-2.5 py-1 font-medium ${
-                  provenanceFilter === key
-                    ? 'border-cyan-500 bg-cyan-500/15 text-cyan-700 dark:text-cyan-300'
-                    : 'border-[var(--vigil-border)] text-[var(--vigil-text-muted)] hover:bg-slate-500/10'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {filteredEvents.length === 0 ? (
-          <p className="text-sm text-[var(--vigil-text-muted)]">
-            Không có bản ghi nào thuộc nguồn dữ liệu đang chọn.
-          </p>
-        ) : (
-          <div className="overflow-x-auto max-h-60 overflow-y-auto">
-            <table className="w-full text-left text-xs border-collapse">
-              <thead>
-                <tr className="border-b border-[var(--vigil-border)] text-[var(--vigil-text-muted)]">
-                  <th className="py-2 pr-3 font-semibold">Thời gian</th>
-                  <th className="py-2 pr-3 font-semibold">Sự kiện</th>
-                  <th className="py-2 pr-3 font-semibold">Chi tiết</th>
-                  <th className="py-2 font-semibold">Nguồn</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--vigil-border-subtle)]">
-                {filteredEvents.slice(0, 20).map((evt) => (
-                  <tr key={evt.id}>
-                    <td className="py-2 pr-3 font-mono-tabular whitespace-nowrap text-[var(--vigil-text-muted)]">
-                      {new Date(evt.timestamp).toLocaleTimeString('vi-VN', { hour12: false })}
-                    </td>
-                    <td className="py-2 pr-3 font-semibold">{evt.title}</td>
-                    <td className="py-2 pr-3 text-[var(--vigil-text-muted)]">{evt.detail}</td>
-                    <td className="py-2 whitespace-nowrap">
-                      <ProvenanceBadge provenance={evt.provenance} compact />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-
-      {/* Separate 4 Mandatory Gates + 6 Weighted Rubric Section 7 Matrix */}
-      <RubricChecklistCard />
+      </TabPanel>
     </div>
   );
 };
