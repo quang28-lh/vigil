@@ -1,0 +1,50 @@
+{
+  "caution_yellow.wav": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "bitsPerSample": 16,
+    "seconds": 1.4,
+    "peakDbfs": -12.22,
+    "rmsDbfs": -19.31,
+    "clippedSamples": 0,
+    "firstSample": 0.0,
+    "lastSample": 0.0,
+    "sha256": "9934c2a54e9dd9a718eb2e492d209a630f422a934dac450aec56e5aea6ba309f"
+  },
+  "warning_red_loop.wav": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "bitsPerSample": 16,
+    "seconds": 1.8,
+    "peakDbfs": -9.37,
+    "rmsDbfs": -13.12,
+    "clippedSamples": 0,
+    "firstSample": 0.0,
+    "lastSample": 0.0,
+    "sha256": "02d3e9c1b64b9183777d98ff139832054aacd8ad314acf0362f16a0b1dfaf23f"
+  },
+  "data_loss_gray.wav": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "bitsPerSample": 16,
+    "seconds": 0.8,
+    "peakDbfs": -14.89,
+    "rmsDbfs": -22.38,
+    "clippedSamples": 0,
+    "firstSample": 0.0,
+    "lastSample": 0.0,
+    "sha256": "fd7759dcf0795519925a2134285a3dfba104da9a059bf7bf083cd517384100a5"
+  },
+  "acknowledge.wav": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "bitsPerSample": 16,
+    "seconds": 0.4,
+    "peakDbfs": -16.48,
+    "rmsDbfs": -24.66,
+    "clippedSamples": 0,
+    "firstSample": 0.0,
+    "lastSample": 0.0,
+    "sha256": "b3288b9a9733a3222a87d0fa66a96701c935a3a8e052e2acbd3a30c66a88cae4"
+  }
+}

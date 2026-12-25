@@ -1,0 +1,43 @@
+{
+  "name": "VIGIL Industrial Simulation Audio Pack",
+  "version": 1,
+  "provenance": "Original procedural synthesis; not a recording or certified manufacturer alarm",
+  "format": "WAV PCM16 mono 48000Hz",
+  "profiles": {
+    "YELLOW": {
+      "file": "/audio/caution_yellow.wav",
+      "durationSec": 1.4,
+      "pattern": "two 800Hz pulses, 200ms each",
+      "trigger": "new YELLOW event",
+      "cooldownSec": 20,
+      "loop": false
+    },
+    "RED": {
+      "file": "/audio/warning_red_loop.wav",
+      "durationSec": 1.8,
+      "pattern": "six alternating 620/950Hz pulses followed by silence",
+      "trigger": "new unacknowledged RED event",
+      "loop": true
+    },
+    "GRAY": {
+      "file": "/audio/data_loss_gray.wav",
+      "durationSec": 0.8,
+      "pattern": "short descending 480/390Hz equipment-status cue",
+      "trigger": "new camera/data fault, only when no higher-priority audible event",
+      "loop": false
+    },
+    "ACK": {
+      "file": "/audio/acknowledge.wav",
+      "durationSec": 0.4,
+      "pattern": "short 780/1040Hz acknowledgement",
+      "trigger": "explicit operator acknowledgement",
+      "loop": false
+    }
+  },
+  "notes": [
+    "Acknowledge and silence do not mean the danger has resolved.",
+    "RED has precedence over YELLOW and GRAY.",
+    "Digital peak level is not acoustic SPL; speaker hardware and device volume affect loudness.",
+    "Default master gain 0.35 is a starting UI setting, not a calibrated acoustic level."
+  ]
+}
