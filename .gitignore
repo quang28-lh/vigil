@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.netlify/
+vigil-netlify-deploy.zip
+*.log
+.DS_Store

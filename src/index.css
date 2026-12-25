@@ -1,0 +1,289 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * "Trực đêm yên tĩnh": the interface stays near-neutral so that YELLOW and RED are the only
+ * strong colours on screen. Utility names (cyan, emerald, slate) are kept; their values are ours.
+ */
+@theme {
+  /* Small text is 13px (Tailwind default 12px); body copy uses text-sm (14px). */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.5;
+
+  --radius-md: 5px;
+  --radius-lg: 7px;
+  --radius-xl: 10px;
+  --radius-2xl: 12px;
+
+  /* Interactive: moonlit steel */
+  --color-cyan-200: #d3e4f0;
+  --color-cyan-300: #b7d3e6;
+  --color-cyan-400: #a3c6dd;
+  --color-cyan-500: #8fbad6;
+  --color-cyan-600: #356a91;
+  --color-cyan-700: #2a5778;
+  --color-cyan-800: #234761;
+
+  /* GREEN means "nothing detected", not "safe": a quiet sage */
+  --color-emerald-200: #c6e0d0;
+  --color-emerald-300: #a9d0b9;
+  --color-emerald-400: #84b99b;
+  --color-emerald-500: #5fa380;
+  --color-emerald-600: #35755a;
+  --color-emerald-700: #2b6149;
+  --color-emerald-800: #244f3c;
+
+  --color-slate-200: #dde4ea;
+  --color-slate-300: #bcc7d1;
+  --color-slate-400: #94a2b0;
+  --color-slate-500: #6c7b89;
+  --color-slate-600: #4a5764;
+  --color-slate-700: #333e49;
+  --color-slate-800: #222b34;
+  --color-slate-900: #171e25;
+  --color-slate-950: #0e1318;
+}
+
+/*
+ * VIGIL Design System Tokens
+ * Visual architecture informed by satnaing/shadcn-admin (MIT License)
+ * adapted for HUST ED3280 Night-Shift Control Room Human Factors.
+ */
+@layer base {
+  :root {
+    --vigil-bg: #e9edf0;
+    --vigil-surface: #ffffff;
+    --vigil-surface-elevated: #f1f4f6;
+    --vigil-border: #d5dce2;
+    --vigil-border-subtle: #e5eaee;
+    --vigil-text: #182029;
+    --vigil-text-muted: #51606d;
+    --vigil-cyan: #356a91;
+    --vigil-green: #2b6149;
+    --vigil-yellow: #b45309;
+    --vigil-red: #b91c1c;
+    --vigil-gray: #51606d;
+    --vigil-hust: #bd1933;
+  }
+
+  .dark {
+    --vigil-bg: #0e1318;
+    --vigil-surface: #171e25;
+    --vigil-surface-elevated: #1f2831;
+    --vigil-border: #2c3843;
+    --vigil-border-subtle: #242e38;
+    --vigil-text: #e9eef2;
+    --vigil-text-muted: #9dabb8;
+    --vigil-cyan: #a3c6dd;
+    --vigil-green: #84b99b;
+    --vigil-yellow: #f59e0b;
+    --vigil-red: #ef4444;
+    --vigil-gray: #9dabb8;
+    --vigil-hust: #bd1933;
+  }
+
+  html {
+    font-family: 'Be Vietnam Pro', 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    font-size: 16px;
+    background-color: var(--vigil-bg);
+    color: var(--vigil-text);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Presentation Mode: clean typographic scale boost for classroom projector viewing */
+  html.vigil-presentation {
+    font-size: 17.5px;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--vigil-bg);
+    color: var(--vigil-text);
+    overflow-x: hidden;
+  }
+
+  /* Consistent keyboard focus visibility across all interactive elements */
+  :where(button, a, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--vigil-cyan);
+    outline-offset: 2px;
+  }
+
+  /* Icons must never be squeezed by long text beside them */
+  :where(svg.lucide) {
+    flex-shrink: 0;
+  }
+
+  /* Comfortable touch targets on phones and tablets (sidebar becomes a drawer below lg) */
+  @media (max-width: 1023px) {
+    :where(button:not(.vigil-hit), select, input:not([type='checkbox'], [type='radio'], [type='file'])) {
+      min-width: 44px;
+      min-height: 44px;
+    }
+
+    :where(label:has(> input[type='checkbox'], > input[type='radio'])) {
+      min-height: 44px;
+    }
+  }
+}
+
+@layer components {
+  .font-mono-tabular {
+    font-family: 'Barlow Semi Condensed', 'Be Vietnam Pro', system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Signage-style condensed face for status names and instrument numerals */
+  .vigil-display {
+    font-family: 'Barlow Semi Condensed', 'Be Vietnam Pro', system-ui, sans-serif;
+  }
+
+  .vigil-card {
+    background-color: var(--vigil-surface);
+    border: 1px solid var(--vigil-border-subtle);
+    border-radius: var(--radius-xl);
+  }
+
+  /* Status panel: neutral until something is wrong, then a solid tint over the card surface */
+  .vigil-status[data-level='YELLOW'] {
+    background-color: color-mix(in srgb, #f59e0b 13%, var(--vigil-surface));
+    border-color: #f59e0b;
+  }
+
+  .vigil-status[data-level='RED'] {
+    background-color: color-mix(in srgb, #ef4444 15%, var(--vigil-surface));
+    border-color: #ef4444;
+  }
+
+  .vigil-hatch {
+    background-image: repeating-linear-gradient(
+      135deg,
+      var(--vigil-gray) 0 2px,
+      transparent 2px 7px
+    );
+  }
+
+  .vigil-btn-primary,
+  .vigil-btn-quiet {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-lg);
+    padding-inline: 1.25rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  .vigil-btn-primary {
+    background-color: var(--vigil-text);
+    color: var(--vigil-surface);
+  }
+
+  .vigil-btn-quiet {
+    border: 1px solid var(--vigil-text-muted);
+  }
+
+  .vigil-btn-primary:hover,
+  .vigil-btn-quiet:hover {
+    opacity: 0.88;
+  }
+
+  .vigil-btn-quiet:disabled {
+    opacity: 0.45;
+  }
+
+  .vigil-pop {
+    box-shadow: 0 24px 60px rgb(0 0 0 / 0.35);
+  }
+
+  .vigil-card-elevated {
+    background-color: var(--vigil-surface-elevated);
+    border: 1px solid transparent;
+    border-radius: var(--radius-lg);
+  }
+
+  /* Small inline icon button with an enlarged, invisible hit area */
+  .vigil-hit {
+    position: relative;
+  }
+
+  .vigil-hit::after {
+    content: '';
+    position: absolute;
+    inset: -12px;
+  }
+
+  @media (max-width: 639px) {
+    /* Multi-column data tables scroll inside their own region instead of squashing text */
+    .overflow-x-auto > table:not(.vigil-stack-table) {
+      min-width: 40rem;
+    }
+
+    /* Two-column "label / description" tables become stacked rows */
+    .vigil-stack-table thead {
+      display: none;
+    }
+
+    .vigil-stack-table :is(tbody, tr, td) {
+      display: block;
+    }
+
+    .vigil-stack-table td:first-child {
+      padding-bottom: 0;
+    }
+  }
+}
+
+/* Subtle custom scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(108, 123, 137, 0.35);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(108, 123, 137, 0.55);
+}
+
+/* Strictly honor user reduced-motion preference */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Clean print layout for academic PDF export */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .vigil-card,
+  .vigil-card-elevated {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+}

@@ -1,0 +1,48 @@
+# VIGIL – Trạm trực thông minh hỗ trợ chống ngủ gật
+
+> Detect Early. Rest on Time. Stay Safe.
+
+- URL trực tuyến: https://elegant-caramel-bf08e8.netlify.app/
+- Trường: Đại học Bách khoa Hà Nội (HUST)
+- Học phần: ED3280 – Tâm lý học ứng dụng
+- Nhóm thực hiện: Nhóm 07
+- Giảng viên hướng dẫn: Phạm Mạnh Hà
+- Bối cảnh ứng dụng: Nhân viên trực phòng điều khiển và giám sát ca đêm
+- Phạm vi: Bản mẫu phục vụ nghiên cứu và trình diễn học thuật, KHÔNG phải hệ thống an toàn công nghiệp hay thiết bị y tế đã kiểm định; không kết nối SCADA/PLC thật.
+
+## Triết lý cốt lõi
+
+"VIGIL không giúp con người làm việc lâu hơn bất chấp mệt mỏi, mà giúp họ nhận biết giới hạn của bản thân và hành động an toàn đúng lúc."
+
+## 11 trang chức năng & Các nâng cấp cốt lõi (v4.0)
+
+1. **Tổng quan trạm trực (Dashboard 6 vùng):** Header gọn kèm Chế độ Trình bày & Bảng DEMO thu gọn mặc định; Dải trạng thái & 1 hành động ưu tiên (phân biệt rõ Đã thấy cảnh báo, Tắt tiếng Mute, Hết nguy cơ và Đã xử lý; nâng ưu tiên bền vững khi người trực Tự báo rất buồn ngủ dù CV đang GREEN hay camera lỗi); Đồng hồ đếm ngược tới lịch nghỉ kèm 2 đồng hồ tách riêng (Hoạt động liên tục & Từ lần nghỉ phục hồi đã xác nhận); Dải ca trực vẽ diễn biến mức cảnh báo từ lúc mở phiên, ghi rõ nguồn DEMO/LIVE/tự báo và để trống khoảng chưa có dữ liệu; Khu giám sát chính 7/5; 3 biểu đồ nhỏ đồng bộ (`EAR`, `MAR`, `PERCLOS %`) ngắt đoạn trung thực tại khoảng mất dữ liệu không nối đường giả; Bảng nhật ký sự kiện 6 cột có lọc mức độ, nguồn & tìm kiếm.
+2. **Giám sát thông minh (Tách nguồn DEMO / LIVE):** Nhận diện cục bộ bằng MediaPipe Face Landmarker (`@mediapipe/tasks-vision` + WASM/model 100% nội bộ tại `/mediapipe/`, đã bỏ fallback CDN ngoài). Khi bật camera lỗi/từ chối: dừng ngay sinh số DEMO, xóa mẫu cũ về `null` / `"Chưa đo"`, chuyển `GRAY`, không hiện mặt giả và không đổi nhãn mẫu cũ. Tách biệt hoàn toàn `Baseline Camera thật (LIVE)` với `Baseline Mô phỏng (DEMO)`. Phân biệt rõ độ tin cậy bám điểm mặt với độ chính xác phát hiện ngủ gật đã đo (chưa kiểm chứng thực địa).
+3. **Trung tâm cảnh báo (Máy trạng thái 4 mức + Bộ âm WAV mô phỏng công nghiệp):** `GREEN` (không phát âm, không khẳng định an toàn tuyệt đối), `YELLOW` (hội tụ ≥ 2 chỉ báo + `caution_yellow.wav` 1,4s 2 xung 800Hz chống lặp 20s), `RED` (ngắt YELLOW/GRAY tức thì, lặp nguyên bản `warning_red_loop.wav` 1,8s 6 xung 620/950Hz qua `AudioBufferSourceNode.loop`, không nhấp nháy, không bị cooldown hay Mute che giấu), `GRAY` (`data_loss_gray.wav` 0,8s phát 1 lần khi không có RED/YELLOW ưu tiên cao hơn; mất tín hiệu camera khi RED chưa xử lý không tự xóa RED). Nút `Đã nhận cảnh báo` (ACK phát `acknowledge.wav` 0,4s một lần và dừng âm lặp RED theo chính sách, có tùy chọn nhắc lại sau 30/60/120s) tách biệt hoàn toàn với `Tắt tiếng` (Global Mute). Bộ âm WAV là tổng hợp nguyên bản cho bản mẫu VIGIL (mặc định master gain `0,35` / `35%`, có profile tùy chọn `Êm dịu cho lớp học`), không phải bản ghi nhà máy và không gắn nhãn chứng nhận IEC/ISA/SCADA. Kiểm tra thứ tự ngưỡng `YELLOW < RED`.
+4. **Quản lý thời gian nghỉ:** Tách riêng đồng hồ hoạt động liên tục và đồng hồ kể từ lần nghỉ phục hồi đã xác nhận. Khóa mở màn hình nghỉ toàn màn hình nếu chưa có bàn giao 4/4 hợp lệ. Đóng màn hình nghỉ sớm được lưu là `Gián đoạn – chưa phục hồi` và không reset lịch phục hồi. Tự báo mệt mỏi mức cao tạo trạng thái hành động bền vững (lưu cục bộ).
+5. **Bàn giao ca trực (Máy trạng thái thống nhất):** `Giám sát → Yêu cầu hỗ trợ → Chờ tiếp nhận → Checklist 4/4 → Đã bàn giao vị trí → Nghỉ ngơi → Đánh giá lại → (Xác nhận quay lại | Nghỉ thêm / Báo điều hành | Hủy có lý do)`. Mức tỉnh táo tự đánh giá khởi đầu trống (`null`, không mặc định `4/5`), chặn quay lại ở mức `1/5`, `2/5` hoặc chưa trả lời; không ghi "hoàn tất an toàn" khi còn mệt.
+6. **Cơ sở tâm lý học (Có trích dẫn học thuật [1]–[7]):** 6 mô hình tương tác (Vigilance Decrement, Yerkes–Dodson, Alarm Fatigue, Automation Trust, Situational Awareness 3 cấp, Kênh cảm giác & chú ý) kèm nguồn trích dẫn (Mackworth 1948, Warm et al. 2008, Yerkes–Dodson 1908, Sendelbach & Funk 2013, Parasuraman & Riley 1997, Lee & See 2004, Endsley 1995, Wickens 2002/2008, Wierwille et al. 1994). Mọi đường cong, % và mô phỏng đều ghi rõ là **minh họa khái niệm**, không phải kết quả thực nghiệm của VIGIL; không quảng bá dự báo nguy cơ trước nhiều phút.
+7. **SCAMPER & TRIZ (Bám sát đề ED3280):** Tab Bài toán & Persona (tách Persona giả định với Khảo sát thật + 5 trường hợp biên + Phát biểu lại vấn đề); SCAMPER bám sát dữ kiện vòng tay rung và 3 phản hồi đề bài (không bịa cảm biến gia tốc hay lưu video máy chủ); TRIZ + IFR + Chuỗi liên kết sáng tạo; Không gian ý tưởng nhóm (cho lưu nháp nhưng chỉ tính ý hoàn chỉnh đủ 3 trường, sửa & chuyển cụm, theo dõi ≥5 ý/người, hồ sơ vai trò & phiếu cá nhân 8 thành viên); Ma trận đánh giá 1–3 khởi đầu điểm `null` (chỉ tính `/12` khi chấm đủ 4/4) + nhật ký tranh luận.
+8. **Thử nghiệm sản phẩm (Think Aloud):** So sánh V1 vs V2, tải ảnh bản mẫu giấy trước/sau, biên bản Think Aloud giữ thời gian trống là `null` (`"Chưa đo"` trên UI, ô trống trong CSV — không biến thành `0`), tách phiên `ACADEMIC` và `QA`, xuất CSV UTF-8 BOM & in PDF.
+9. **Báo cáo & Xuất/Nhập hồ sơ JSON v2:** Tách bạch `ACADEMIC`, `QA` (loại khỏi minh chứng), `LIVE` và `DEMO`. Hỗ trợ Xuất/Nhập JSON có kiểm tra schema, từ chối dữ liệu ảnh mặt/video webcam, phát hiện trùng ID, xem trước và chọn quy tắc hợp nhất. Ánh xạ **Cổng 4 yêu cầu bắt buộc riêng** (không bù bằng điểm giao diện, không tự khẳng định "đáp ứng an toàn") và **6 tiêu chí Mục 7 đúng trọng số (`1,5 · 2,5 · 2,0 · 1,0 · 1,5 · 1,5`)**.
+10. **Cài đặt & Quyền riêng tư:** Công bố đầy đủ dữ liệu thu thập, mục đích, người xem, nơi lưu, thời hạn lưu, cách xuất/xóa, rủi ro máy dùng chung, minh bạch request mạng (AI cục bộ 100%, chỉ font tĩnh Google Fonts nếu có mạng), tự dừng media track & MediaPipe worker khi tắt/rời trang, sao lưu dữ liệu cũ khi nâng cấp schema.
+11. **Giới thiệu dự án:** Hồ sơ học thuật HUST ED3280, mục tiêu, cổng 4 yêu cầu bắt buộc, hướng phát triển và khai báo minh bạch sử dụng AI.
+
+## Tính năng dùng chung (v4.0)
+
+- **Bảng lệnh nhanh (Ctrl+K):** mở trang hoặc chạy thao tác thường dùng, tìm được cả khi gõ không dấu.
+- **Tự kiểm tra phản xạ 60 giây:** phỏng theo Psychomotor Vigilance Task (Dinges & Powell, 1985), rút gọn để học tập. Không phải PVT chuẩn, chưa được nhóm kiểm chứng, không có ngưỡng đạt/không đạt, không đổi mức cảnh báo và không xác nhận đủ điều kiện quay lại ca. Tự dừng khi có RED. Kết quả chỉ lưu trên máy.
+- **Soạn nháp bàn giao:** tổng hợp nhật ký phiên thành ghi chú để người giao đọc lại; không tự đánh dấu checklist.
+- **Thanh điều hướng dưới** cho điện thoại: 5 trang vận hành.
+
+## Giới hạn hiện tại (Chưa kiểm chứng)
+
+- **Chưa có số liệu độ chính xác (accuracy) phát hiện ngủ gật đã đo:** Chưa có tập dữ liệu ground-truth và thử nghiệm webcam thực tế với nhân viên ca đêm; không đồng nhất độ tin cậy bám điểm mặt MediaPipe với accuracy ngủ gật.
+- **Không có mô hình AI dự báo nguy cơ trước nhiều phút:** Chỉ theo dõi chỉ báo hiện thời và nhắc lịch nghỉ.
+- **Minh chứng học phần nhóm còn cần tự nhập:** Khảo sát người dùng thật, ≥5 ý hoàn chỉnh/thành viên (8 người), phiếu biểu quyết cá nhân, ma trận chấm đủ 4/4, biên bản Think Aloud bản mẫu giấy/đóng vai lớp học và ảnh bản mẫu giấy trước/sau.
+
+## Công nghệ & Kiểm thử
+
+- Stack: React 19, TypeScript 5.8, Vite 8, Tailwind CSS v4, Framer Motion, Recharts 3, Lucide Icons, MediaPipe Tasks Vision (local WASM), Vitest.
+- Tham khảo bố cục: `satnaing/shadcn-admin` (MIT License).
+- Kiểm thử tự động: 0 lỗi TypeScript, 0 lỗi/cảnh báo ESLint, **50/50 kiểm thử Vitest đạt** (8 tệp), kiểm thử trình duyệt thực tế ở `390px`, `768px`, `1024px`, `1440px`.

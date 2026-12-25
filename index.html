@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="vi" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VIGIL – Trạm trực thông minh hỗ trợ chống ngủ gật | HUST ED3280</title>
+    <meta
+      name="description"
+      content="VIGIL – Trạm trực thông minh hỗ trợ chống ngủ gật cho nhân viên phòng điều khiển ca đêm. Dự án học phần ED3280 Tâm lý học ứng dụng – Nhóm 07, Đại học Bách khoa Hà Nội (HUST), GV Phạm Mạnh Hà. Detect Early. Rest on Time. Stay Safe."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="VIGIL – Trạm trực thông minh hỗ trợ chống ngủ gật | HUST ED3280" />
+    <meta
+      property="og:description"
+      content="Bản mẫu nghiên cứu & trình diễn học thuật ED3280 (HUST – Nhóm 07): Giám sát đa chỉ báo cục bộ (EAR/MAR/PERCLOS/Head Pose), máy trạng thái 4 mức GREEN/YELLOW/RED/GRAY, quy trình bàn giao 7 bước, 6 mô hình Tâm lý học ứng dụng tương tác, SCAMPER & TRIZ, Think Aloud."
+    />
+    <meta property="og:url" content="https://elegant-caramel-bf08e8.netlify.app/" />
+    <link rel="alternate" type="text/markdown" title="VIGIL LLM Summary" href="/llms.txt" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "VIGIL – Trạm trực thông minh hỗ trợ chống ngủ gật",
+        "alternateName": "VIGIL Smart Fatigue Monitoring System",
+        "url": "https://elegant-caramel-bf08e8.netlify.app/",
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "Web Browser",
+        "inLanguage": "vi",
+        "description": "Bản mẫu học thuật thuộc học phần ED3280 – Tâm lý học ứng dụng (Đại học Bách khoa Hà Nội – HUST, Nhóm 07, GV Phạm Mạnh Hà). Hỗ trợ nhân viên trực phòng điều khiển ca đêm phát hiện sớm dấu hiệu mệt mỏi, bàn giao ca trực an toàn và nghỉ ngơi đúng lúc.",
+        "author": {
+          "@type": "Organization",
+          "name": "Nhóm 07 – ED3280 Tâm lý học ứng dụng – Đại học Bách khoa Hà Nội (HUST)"
+        }
+      }
+    </script>
+  </head>
+  <body style="background-color:#0e1318;color:#f8fafc;">
+    <div id="root">
+      <main style="max-width:960px;margin:0 auto;padding:32px;font-family:system-ui,sans-serif;line-height:1.6;color:#e2e8f0;background:#0e1318;">
+        <h1>VIGIL – Trạm trực thông minh hỗ trợ chống ngủ gật</h1>
+        <p><strong>Khẩu hiệu:</strong> Detect Early. Rest on Time. Stay Safe.</p>
+        <p>
+          <strong>Thông tin học thuật:</strong> Đại học Bách khoa Hà Nội (HUST) · Học phần ED3280 – Tâm lý học ứng dụng · Nhóm 07 · Giảng viên: Phạm Mạnh Hà. Bối cảnh: Nhân viên trực phòng điều khiển và giám sát ca đêm. Đây là bản mẫu nghiên cứu và trình diễn học thuật, không phải hệ thống an toàn công nghiệp đã kiểm định.
+        </p>
+        <blockquote>
+          VIGIL không giúp con người làm việc lâu hơn bất chấp mệt mỏi, mà giúp họ nhận biết giới hạn của bản thân và hành động an toàn đúng lúc.
+        </blockquote>
+        <h2>11 mô-đun chức năng chính</h2>
+        <ul>
+          <li><strong>1. Tổng quan (Dashboard):</strong> Đồng hồ thời gian thực, thời gian trực liên tục, lịch nghỉ, trạng thái camera/nhận diện, mức nguy cơ, biểu đồ EAR/MAR/PERCLOS và nhật ký sự kiện (có DEMO MODE 8 tình huống và Trình diễn tự động 104 giây không cần webcam).</li>
+          <li><strong>2. Giám sát thông minh:</strong> Nhận diện khuôn mặt cục bộ qua MediaPipe Face Landmarker (EAR, MAR, thời gian nhắm mắt, tần suất chớp mắt, PERCLOS nghiên cứu, tư thế đầu Pitch/Yaw/Roll, hiệu chỉnh đường cơ sở cá nhân khi tỉnh táo).</li>
+          <li><strong>3. Trung tâm cảnh báo:</strong> Máy trạng thái 4 mức GREEN (Theo dõi), YELLOW (Nguy cơ tăng), RED (Nguy cơ cao), GRAY (Không đủ dữ liệu) với lọc nhiễu đa chỉ báo, làm mượt EMA và chống mệt mỏi cảnh báo không che giấu RED.</li>
+          <li><strong>4. Quản lý thời gian nghỉ:</strong> Lịch nghỉ tùy cấu hình, tự báo mệt mỏi, yêu cầu nghỉ sớm, nhật ký nghỉ và màn hình nghỉ ngơi tối giản.</li>
+          <li><strong>5. Bàn giao ca trực:</strong> Quy trình 7 bước với 2 góc nhìn mô phỏng (Nhân viên trực / Người điều hành – Đồng nghiệp), danh sách kiểm tra 4 hạng mục bắt buộc và đánh giá lại trước khi quay lại.</li>
+          <li><strong>6. Cơ sở tâm lý học:</strong> 6 mô hình tương tác (Vigilance Decrement, Quy luật Yerkes–Dodson, Alarm Fatigue, Tin cậy vào tự động hóa, Nhận thức tình huống 3 cấp, Kênh cảm giác và chú ý).</li>
+          <li><strong>7. SCAMPER &amp; TRIZ:</strong> 7 thành phần SCAMPER, 2 mâu thuẫn TRIZ + Kết quả lý tưởng cuối cùng (IFR), Kanban 5 cụm cho 8 thành viên và Ma trận đánh giá thang 1–3.</li>
+          <li><strong>8. Thử nghiệm sản phẩm:</strong> So sánh Prototype V1 (chỉ màu) và V2 (đa kênh + hành động), ghi nhận Think Aloud, tải ảnh bản mẫu giấy trước/sau, xuất CSV và in PDF.</li>
+          <li><strong>9. Báo cáo:</strong> Phân tách rõ dữ liệu người dùng nhập, trực tiếp bản mẫu và mô phỏng DEMO; Bảng đối chiếu mức chuẩn bị Tiêu chí Mục 7 (10 điểm).</li>
+          <li><strong>10. Cài đặt &amp; Quyền riêng tư:</strong> Camera mặc định tắt, xử lý 100% cục bộ không lưu hay tải ảnh/video lên máy chủ, Dark/Light Mode, cấu hình âm báo và xóa toàn bộ dữ liệu cục bộ.</li>
+          <li><strong>11. Giới thiệu dự án:</strong> Mục tiêu nghiên cứu, 4 yêu cầu an toàn cốt lõi, hướng phát triển và khai báo minh bạch về sử dụng AI.</li>
+        </ul>
+        <p>Tài liệu tóm tắt dạng Markdown cho AI/ChatGPT: <a href="/llms.txt" style="color:#22d3ee;">/llms.txt</a></p>
+      </main>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
