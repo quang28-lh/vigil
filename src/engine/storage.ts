@@ -60,6 +60,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   audioVolume: 0.35,
   audioStyle: 'INDUSTRIAL_SIM',
   redReminderIntervalSec: 60,
+  lookAwayAlertSec: 5,
   audioConfigVersion: 7,
   autoStopCameraOnLeave: true,
   thresholds: { ...DEFAULT_PROTOTYPE_THRESHOLDS },

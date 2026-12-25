@@ -103,7 +103,9 @@ export const StatusActionBanner: React.FC = () => {
     effectiveLevel === 'RED'
       ? 'Bàn giao vị trí rồi đi nghỉ. Không cố làm tiếp.'
       : effectiveLevel === 'YELLOW'
-        ? 'Có dấu hiệu mệt. Nghỉ sớm hoặc gọi đồng nghiệp.'
+        ? alertEvaluation.cause === 'LOOK_AWAY'
+          ? 'Nhìn lại vị trí trực. Cần rời đi thì nhờ đồng nghiệp trông thay.'
+          : 'Có dấu hiệu mệt. Nghỉ sớm hoặc gọi đồng nghiệp.'
         : effectiveLevel === 'GREEN'
           ? 'Chưa phát hiện dấu hiệu mệt. Không có nghĩa là chắc chắn an toàn.'
           : 'Chưa đủ dữ liệu để đánh giá. Đừng coi đây là an toàn.';

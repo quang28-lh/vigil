@@ -347,6 +347,7 @@ export function computeBaselineFromSamples(samples: readonly BiometricSample[]):
   const avgEar = homogeneous.reduce((sum, s) => sum + s.ear, 0) / homogeneous.length;
   const avgMar = homogeneous.reduce((sum, s) => sum + s.mar, 0) / homogeneous.length;
   const avgPitch = homogeneous.reduce((sum, s) => sum + s.headPose.pitch, 0) / homogeneous.length;
+  const avgYaw = homogeneous.reduce((sum, s) => sum + s.headPose.yaw, 0) / homogeneous.length;
   const avgBlink =
     homogeneous.reduce((sum, s) => sum + s.blinkRatePerMin, 0) / homogeneous.length;
 
@@ -355,6 +356,7 @@ export function computeBaselineFromSamples(samples: readonly BiometricSample[]):
     alertEar: Number(avgEar.toFixed(3)),
     alertMar: Number(avgMar.toFixed(3)),
     neutralPitch: Number(avgPitch.toFixed(1)),
+    neutralYaw: Number(avgYaw.toFixed(1)),
     baselineBlinkRate: Number(Math.max(10, avgBlink || 15).toFixed(1)),
     sampleCount: homogeneous.length,
     provenance,

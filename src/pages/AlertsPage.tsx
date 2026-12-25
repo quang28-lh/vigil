@@ -38,7 +38,7 @@ const STATE_SPECS: { level: AlertLevel; title: string; rule: string; action: str
   {
     level: 'YELLOW',
     title: 'Nguy cơ tăng',
-    rule: 'Từ 2 chỉ báo cùng bất thường và kéo dài. Báo nhẹ, có lý do, có chống lặp.',
+    rule: 'Từ 2 chỉ báo cùng bất thường và kéo dài. Báo nhẹ, có lý do, có chống lặp. Quay mặt đi quá lâu cũng báo mức này.',
     action: 'Chuẩn bị nghỉ hoặc gọi hỗ trợ.',
   },
   {

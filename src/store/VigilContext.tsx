@@ -63,6 +63,7 @@ import {
   validatePrototypeThresholds,
   type Point2D,
 } from '../engine/cvMetrics';
+import { LookAwayTracker } from '../engine/lookAwayTracker';
 import { mediaPipeFaceService } from '../engine/mediapipeService';
 import { alarmAudioManager } from '../engine/alarmAudioManager';
 import {
@@ -695,6 +696,7 @@ export const VigilProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     new FatigueAlertStateMachine(settings.thresholds),
   );
   const liveTrackerRef = useRef<LiveBiometricTracker>(new LiveBiometricTracker());
+  const lookAwayTrackerRef = useRef(new LookAwayTracker());
   const videoElRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const demoTickRef = useRef<number>(12);
@@ -926,6 +928,7 @@ export const VigilProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       setIsCalibrating(false);
       setCalibrationProgress(0);
       liveTrackerRef.current.reset();
+      lookAwayTrackerRef.current.reset();
 
       // Dispose MediaPipe engine/worker when turning off camera to release GPU/WASM resources
       mediaPipeFaceService.dispose();
@@ -1373,6 +1376,7 @@ export const VigilProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       setVideoStream(stream);
       setCameraStatus('INITIALIZING');
       liveTrackerRef.current.reset();
+      lookAwayTrackerRef.current.reset();
 
       addLog({
         category: 'SYSTEM',
@@ -1619,11 +1623,18 @@ export const VigilProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         faceDetected,
         qualityStatus: quality.status,
         qualityReason: quality.reason,
+        lookAwaySec: lookAwayTrackerRef.current.update(
+          nowMs,
+          quality.status === 'GOOD' || quality.status === 'OFF_ANGLE' ? headPose.yaw : null,
+          liveBaseline?.neutralYaw,
+        ),
         provenance: 'LIVE_PROTOTYPE',
       };
 
       const prevLevel = stateMachineRef.current.getLevel();
-      const evaluation = stateMachineRef.current.evaluate(sample, liveBaseline);
+      const evaluation = stateMachineRef.current.evaluate(sample, liveBaseline, {
+        lookAwayLimitSec: settings.lookAwayAlertSec,
+      });
 
       emitLiveLandmarks(mpResult.landmarks, evaluation.level);
 
@@ -1637,6 +1648,7 @@ export const VigilProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             setLiveBaseline(prof);
             // Closure time and PERCLOS so far were judged with the old limit
             liveTrackerRef.current.reset();
+            lookAwayTrackerRef.current.reset();
             addLog({
               category: 'CALIBRATION',
               level: 'INFO',
@@ -1657,7 +1669,10 @@ export const VigilProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         addLog({
           category: 'ALERT',
           level: evaluation.level,
-          title: `Chuyển trạng thái ${prevLevel} → ${evaluation.level}`,
+          title:
+            evaluation.cause === 'LOOK_AWAY'
+              ? 'Mất tập trung: quay mặt đi'
+              : `Chuyển trạng thái ${prevLevel} → ${evaluation.level}`,
           detail: evaluation.reasons.join(' '),
           provenance: 'LIVE_PROTOTYPE',
         });
@@ -1692,6 +1707,7 @@ export const VigilProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     liveBaseline,
     mediaPipeStatus,
     operationMode,
+    settings.lookAwayAlertSec,
     settings.thresholds,
   ]);
 
@@ -1764,7 +1780,7 @@ export const VigilProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       // Unresolved RED stays highest priority — YELLOW never clears or preempts RED
       if (activeRedIncidentRef.current) {
         // The open RED is silent once its signs are gone, so new signs still deserve one short cue
-        if (prevLvl === 'GREEN' && !isResting) {
+        if (prevLvl !== 'RED' && !isResting) {
           alarmAudioManager.triggerYellow(makeId('yel_cue'));
         }
         return;
@@ -1846,10 +1862,15 @@ export const VigilProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   // The RED sound follows the person, not the open incident: it plays only while the signs are there.
   // A head that drops out of the picture is still the same episode, so a running camera gets a short grace.
   const [redFaceLossGrace, setRedFaceLossGrace] = useState(false);
+  // A head rolled to the side mid-RED reads as turned away: same grace as a lost face
+  const lookingAway = alertEvaluation.cause === 'LOOK_AWAY';
   const faceLostOnLiveCamera =
-    alertEvaluation.level === 'GRAY' && operationMode === 'LIVE' && cameraStatus === 'ACTIVE';
+    (alertEvaluation.level === 'GRAY' || lookingAway) &&
+    operationMode === 'LIVE' &&
+    cameraStatus === 'ACTIVE';
+  const isRedNow = alertEvaluation.level === 'RED';
   useEffect(() => {
-    if (alertEvaluation.level === 'RED') {
+    if (isRedNow) {
       setRedFaceLossGrace(true);
       return;
     }
@@ -1859,9 +1880,20 @@ export const VigilProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
     const timer = window.setTimeout(() => setRedFaceLossGrace(false), RED_FACE_LOSS_GRACE_MS);
     return () => window.clearTimeout(timer);
-  }, [alertEvaluation.level, faceLostOnLiveCamera]);
+  }, [isRedNow, faceLostOnLiveCamera]);
   const redSignsPresent =
-    alertEvaluation.level === 'RED' || (faceLostOnLiveCamera && redFaceLossGrace);
+    isRedNow || (faceLostOnLiveCamera && redFaceLossGrace);
+
+  // Still turned away: repeat the short cue. The audio manager's 20 s cooldown sets the pace.
+  const lookAwayAcknowledged = activeYellowIncident?.acknowledgedAt != null;
+  useEffect(() => {
+    if (!lookingAway || isResting || lookAwayAcknowledged) return;
+    const timer = window.setInterval(
+      () => alarmAudioManager.triggerYellow(makeId('away_cue')),
+      2_000,
+    );
+    return () => window.clearInterval(timer);
+  }, [isResting, lookAwayAcknowledged, lookingAway]);
 
   // Synchronize RED loop when audio is newly armed, unmuted, or operator enters rest
   // (NEVER cleaned up on route/theme changes — only stops per explicit policy!)

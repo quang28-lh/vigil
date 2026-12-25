@@ -302,7 +302,7 @@ export const WebcamMonitorCard: React.FC<WebcamMonitorCardProps> = ({ compact = 
                   <div className="absolute inset-x-4 top-4 flex items-center gap-2 rounded-lg border border-amber-500/45 bg-slate-950/88 px-3.5 py-2.5 text-xs text-amber-200">
                     <AlertCircle className="h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
                     <span>
-                      {currentSample.qualityReason ??
+                      {(alertEvaluation.cause ? alertEvaluation.reasons[0] : currentSample.qualityReason) ??
                         'Không thấy rõ khuôn mặt, chuyển sang GRAY.'}
                     </span>
                   </div>

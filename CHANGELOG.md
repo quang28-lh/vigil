@@ -2,6 +2,14 @@
 
 Tất cả các mốc phát triển quan trọng của **VIGIL – Trạm trực thông minh hỗ trợ chống ngủ gật (HUST ED3280 – Nhóm 07)**.
 
+## v4.2.0 – 25/12/2026: Báo khi quay mặt đi
+
+- Camera thật: quay mặt đi quá 5 giây thì hiện "MẤT TẬP TRUNG" (YELLOW) kèm một tiếng ngắn, nhắc lại mỗi 20 giây nếu vẫn chưa quay lại. Quay lại thì hết ngay.
+- Tách khỏi buồn ngủ: không dùng còi RED và không tự thành RED.
+- Quay hẳn đầu làm mất khuôn mặt thì vẫn đếm thêm tối đa 10 giây. Ghế trống hoặc hình tối không tự gây báo.
+- "Đo mắt của tôi" lưu cả hướng nhìn thẳng, nên camera đặt lệch một bên vẫn dùng được.
+- Cài đặt có mục chọn không báo, 5, 10 hoặc 20 giây.
+
 ## v4.1.2 – 25/12/2026: Còi chỉ kêu khi thấy dấu hiệu mất tỉnh táo
 
 - Còi RED dừng ngay khi hết dấu hiệu. Trước đây còi lặp đến khi có người bấm nhận. RED vẫn hiện trên màn hình đến khi được đóng.

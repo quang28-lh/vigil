@@ -295,6 +295,27 @@ export const SettingsPage: React.FC = () => {
                 </div>
               </div>
 
+              <div className="space-y-1.5 pt-2 border-t border-[var(--vigil-border-subtle)]">
+                <div className="text-sm font-semibold">Báo khi quay mặt đi quá</div>
+                <div className="flex flex-wrap gap-1.5">
+                  {[0, 5, 10, 20].map((sec) => (
+                    <button
+                      key={sec}
+                      type="button"
+                      aria-pressed={settings.lookAwayAlertSec === sec}
+                      onClick={() => updateSettings({ lookAwayAlertSec: sec })}
+                      className={`rounded-md border px-2.5 py-1 text-sm font-semibold ${
+                        settings.lookAwayAlertSec === sec
+                          ? 'border-cyan-500 bg-cyan-500/15 text-cyan-800 dark:text-cyan-200'
+                          : 'border-[var(--vigil-border)] text-[var(--vigil-text-muted)] hover:bg-slate-500/10'
+                      }`}
+                    >
+                      {sec === 0 ? 'Không báo' : `${sec} giây`}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               {/* Audition / Test Every Sound Level + Stop Test (NEVER triggers operational alerts!) */}
               <div className="space-y-2 pt-2 border-t border-[var(--vigil-border-subtle)]">
                 <div className="flex flex-wrap items-center justify-between gap-2">

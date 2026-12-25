@@ -61,6 +61,8 @@ export interface BiometricSample {
   faceDetected: boolean;
   qualityStatus: DetectionQualityStatus;
   qualityReason?: string;
+  /** How long the head has been turned away from the station (live camera only) */
+  lookAwaySec?: number;
   provenance: DataProvenance;
 }
 
@@ -139,6 +141,8 @@ export interface BaselineProfile {
   alertEar: number;
   alertMar: number;
   neutralPitch: number;
+  /** Missing in baselines saved before v4.2.0 */
+  neutralYaw?: number;
   baselineBlinkRate: number;
   sampleCount: number;
   /** Strictly isolated: DEMO baseline is NEVER used in LIVE mode, and vice versa */
@@ -164,6 +168,8 @@ export interface PrototypeThresholds {
 
 export interface AlertEvaluation {
   level: AlertLevel;
+  /** Set when the alert is about attention, not about signs of fatigue */
+  cause?: 'LOOK_AWAY';
   title: string;
   summary: string;
   reasons: string[];
@@ -423,6 +429,8 @@ export interface AppSettings {
   audioStyle: AudioAlarmStyle;
   /** Optional unresolved-RED audible reminder interval in seconds (0 = off, e.g. 30/60/120) */
   redReminderIntervalSec: number;
+  /** Seconds the head may stay turned away before a short cue (0 = off) */
+  lookAwayAlertSec: number;
   audioConfigVersion?: number;
   autoStopCameraOnLeave: boolean;
   thresholds: PrototypeThresholds;

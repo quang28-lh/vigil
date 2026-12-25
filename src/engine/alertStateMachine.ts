@@ -31,6 +31,7 @@ export class FatigueAlertStateMachine {
   private lastYellowNotificationAt = 0;
   private lastRedNotificationAt = 0;
   private suppressedYellowCount = 0;
+  private wasLookingAway = false;
 
   private thresholds: PrototypeThresholds;
 
@@ -53,6 +54,7 @@ export class FatigueAlertStateMachine {
     this.lastYellowNotificationAt = 0;
     this.lastRedNotificationAt = 0;
     this.suppressedYellowCount = 0;
+    this.wasLookingAway = false;
   }
 
   getLevel(): AlertLevel {
@@ -60,10 +62,42 @@ export class FatigueAlertStateMachine {
   }
 
   /**
+   * Fatigue first; only when that shows nothing (GREEN) or cannot be judged (GRAY)
+   * does a head turned away for too long become a YELLOW about attention.
+   * It is a directly timed fact, not an inference of drowsiness, and it never becomes RED.
+   */
+  evaluate(
+    sample: BiometricSample | null,
+    baseline: BaselineProfile | null,
+    options?: { bypassDwellForScenario?: boolean; lookAwayLimitSec?: number },
+  ): AlertEvaluation {
+    const fatigue = this.evaluateFatigue(sample, baseline, options);
+    const limit = options?.lookAwayLimitSec ?? 0;
+    const awaySec = sample?.lookAwaySec ?? 0;
+    const lookingAway =
+      limit > 0 && awaySec >= limit && (fatigue.level === 'GREEN' || fatigue.level === 'GRAY');
+    const entered = lookingAway && !this.wasLookingAway;
+    this.wasLookingAway = lookingAway;
+    if (!lookingAway) return fatigue;
+
+    return {
+      ...fatigue,
+      level: 'YELLOW',
+      cause: 'LOOK_AWAY',
+      title: 'MẤT TẬP TRUNG',
+      summary: 'Mặt quay khỏi vị trí trực quá lâu. Đây không phải dấu hiệu buồn ngủ.',
+      reasons: [`Quay mặt đi quá ${limit} giây.`],
+      recommendedAction: 'Nhìn lại vị trí trực. Nếu cần rời đi, hãy nhờ đồng nghiệp trông thay.',
+      activeIndicatorsCount: 1,
+      shouldEmitNotification: entered,
+    };
+  }
+
+  /**
    * Evaluate a biometric sample through smoothing, multi-indicator reasoning,
    * temporal persistence, and safe anti-fatigue cooldown.
    */
-  evaluate(
+  private evaluateFatigue(
     sample: BiometricSample | null,
     baseline: BaselineProfile | null,
     options?: { bypassDwellForScenario?: boolean },

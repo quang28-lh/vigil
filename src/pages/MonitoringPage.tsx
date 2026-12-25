@@ -127,7 +127,11 @@ export const MonitoringPage: React.FC = () => {
                 <Gauge className="h-4 w-4 text-cyan-500" aria-hidden="true" />
                 <h3 className="text-sm font-bold">Chất lượng dữ liệu</h3>
               </div>
-              <StatusBadge level={alertEvaluation.level} size="sm" />
+              <StatusBadge
+                level={alertEvaluation.level}
+                size="sm"
+                label={alertEvaluation.cause ? alertEvaluation.title : undefined}
+              />
             </div>
 
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 text-xs">
@@ -175,7 +179,8 @@ export const MonitoringPage: React.FC = () => {
               </div>
             </div>
 
-            {(!currentSample || currentSample.qualityStatus !== 'GOOD' || isStaleLiveSample) && (
+            {!alertEvaluation.cause &&
+              (!currentSample || currentSample.qualityStatus !== 'GOOD' || isStaleLiveSample) && (
               <div className="mt-3 flex items-start gap-2 rounded-lg border border-slate-500/40 bg-slate-500/10 p-3 text-xs">
                 <ShieldAlert className="h-4 w-4 shrink-0 text-slate-400 mt-0.5" aria-hidden="true" />
                 <div>

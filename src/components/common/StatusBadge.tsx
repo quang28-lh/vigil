@@ -11,6 +11,8 @@ interface StatusBadgeProps {
   level: AlertLevel;
   size?: 'sm' | 'md' | 'lg';
   showCode?: boolean;
+  /** Replaces the standard label when the cause is more specific */
+  label?: string;
 }
 
 // eslint-disable-next-line react-refresh/only-export-components
@@ -78,6 +80,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
   level,
   size = 'md',
   showCode = true,
+  label,
 }) => {
   const meta = ALERT_META[level];
   const Icon = meta.icon;
@@ -94,12 +97,12 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
   return (
     <span
       className={`inline-flex items-center rounded-md border tracking-wide whitespace-nowrap ${meta.badgeClass} ${sizeClass}`}
-      aria-label={`Trạng thái ${meta.code}: ${meta.label}`}
+      aria-label={`Trạng thái ${meta.code}: ${label ?? meta.label}`}
     >
       <Icon className={`${iconSize} shrink-0`} aria-hidden="true" />
       <span>
         {showCode ? `${meta.code} · ` : ''}
-        {meta.label}
+        {label ?? meta.label}
       </span>
     </span>
   );
