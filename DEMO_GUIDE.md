@@ -9,7 +9,7 @@
 
 ## 0. Chuẩn bị trước khi lên trình chiếu (30 giây)
 
-1. Mở bản chạy cục bộ (nhấp đúp **`start-vigil.bat`** → `http://127.0.0.1:5173/`) hoặc bản trực tuyến `https://elegant-caramel-bf08e8.netlify.app/`.
+1. Mở bản chạy cục bộ (nhấp đúp **`start-vigil.bat`** → `http://127.0.0.1:5173/`) hoặc bản trực tuyến `https://quang28-lh.github.io/vigil/`.
 2. Chọn **Dark Mode** nếu phòng học tắt đèn chiếu slide, hoặc bấm biểu tượng Mặt trời trên góc phải để chuyển **Light Mode** nếu phòng học sáng.
 3. **Kích hoạt bộ âm thanh mô phỏng công nghiệp (Web Audio WAV):** Để tuân thủ chính sách autoplay trình duyệt, hệ thống khởi đầu ở trạng thái **`Chưa bật âm`** (không tự phát khi mới tải trang). Trước khi chạy DEMO, bấm nút **`Bật âm cảnh báo`** trên thanh đầu trang (hoặc vào **`Cài đặt`** bấm thử từng mức `YELLOW` / `RED` / `GRAY` / `ACK`, mức master gain mặc định `0,35` / `35%`). Nút **`Đã nhận cảnh báo (ACK)`** tách biệt hoàn toàn với **`Tắt tiếng` (Global Mute)** — cả hai đều **không xóa trạng thái `RED` hay đóng yêu cầu bàn giao**. Nếu phòng học cần êm nhẹ hơn, có thể chuyển sang profile **`Êm dịu cho lớp học`** trong `Cài đặt`.
 4. Có thể bấm nút **`<`** ở góc trên Sidebar để thu gọn thanh điều hướng, mở rộng tối đa vùng hiển thị trên máy chiếu.

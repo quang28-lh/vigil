@@ -11,4 +11,4 @@ User-agent: GPTBot
 Allow: /
 
 # AI & LLM readable summary
-# https://elegant-caramel-bf08e8.netlify.app/llms.txt
+# https://quang28-lh.github.io/vigil/llms.txt
