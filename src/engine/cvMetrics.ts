@@ -237,6 +237,13 @@ export function assessDetectionQuality(params: {
   return { status: 'GOOD' };
 }
 
+/** Blink rate means nothing over a few seconds: one normal blink would already look abnormal. */
+const MIN_BLINK_OBSERVATION_MS = 30_000;
+/** Until a real camera has seen this much, PERCLOS counts the unseen part as open eyes. */
+const MIN_PERCLOS_WINDOW_MS = 20_000;
+/** After a longer gap without usable frames, an eye closure is timed from scratch. */
+const MAX_FRAME_GAP_MS = 3_000;
+
 /**
  * Sliding-window tracker for live CV blink rate, eye closure duration, and PERCLOS
  */
@@ -269,6 +276,12 @@ export class LiveBiometricTracker {
 
     const isClosed = ear > 0 && ear < earLimit;
 
+    const lastSeen = this.earHistory[this.earHistory.length - 1]?.t;
+    if (lastSeen !== undefined && now - lastSeen > MAX_FRAME_GAP_MS) {
+      this.eyeClosedSince = null;
+      this.wasClosed = false;
+    }
+
     if (isClosed) {
       if (this.eyeClosedSince === null) {
         this.eyeClosedSince = now;
@@ -293,16 +306,18 @@ export class LiveBiometricTracker {
       this.blinkTimestamps.shift();
     }
 
+    const observedMs = now - this.earHistory[0].t;
     const closedFrames = this.earHistory.filter((item) => item.closed).length;
     const perclos =
-      this.earHistory.length > 0 ? (closedFrames / this.earHistory.length) * 100 : 0;
+      (closedFrames / this.earHistory.length) *
+      100 *
+      (provenance === 'LIVE_PROTOTYPE' ? Math.min(1, observedMs / MIN_PERCLOS_WINDOW_MS) : 1);
 
-    // Extrapolate blinks/min cleanly after at least 10 seconds of observation
-    const observedMs =
-      this.earHistory.length > 1
-        ? Math.max(10_000, now - this.earHistory[0].t)
-        : 60_000;
-    const blinkRatePerMin = (this.blinkTimestamps.length / observedMs) * 60_000;
+    // 0 means "not measured yet"
+    const blinkRatePerMin =
+      observedMs >= MIN_BLINK_OBSERVATION_MS
+        ? (this.blinkTimestamps.length / observedMs) * 60_000
+        : 0;
 
     const eyeClosureDurationSec =
       this.eyeClosedSince !== null ? (now - this.eyeClosedSince) / 1000 : 0;

@@ -54,6 +54,28 @@ describe('No false RED for awake people with a naturally low EAR', () => {
     expect([...runLive(() => 0.194, 60, null)]).toEqual(['GREEN']);
   });
 
+  it('does not read camera height, rare blinks or one yawn as fatigue', () => {
+    const tracker = new LiveBiometricTracker();
+    const machine = new FatigueAlertStateMachine(T);
+    const levels = new Set<AlertLevel>();
+    for (let i = 0; i <= 900; i += 1) {
+      const now = 1_000_000 + i * 100;
+      const ear = i % 120 >= 118 ? 0.08 : 0.194; // 5 blinks a minute
+      const tracked = tracker.update({ now, ear, baseline: null, thresholds: T, provenance: 'LIVE_PROTOTYPE' });
+      const mar = i > 300 && i < 350 ? 0.8 : 0.2;
+      const headPose = { pitch: -20, yaw: 0, roll: 0 };
+      levels.add(machine.evaluate(sample(ear, now, { ...tracked, mar, headPose }), null).level);
+    }
+    expect([...levels]).toEqual(['GREEN']);
+  });
+
+  it('does not count time without a face as closed eyes', () => {
+    const tracker = new LiveBiometricTracker();
+    const p = { ear: 0.08, baseline: null, thresholds: T, provenance: 'LIVE_PROTOTYPE' } as const;
+    tracker.update({ ...p, now: 0 });
+    expect(tracker.update({ ...p, now: 30_000 }).eyeClosureDurationSec).toBe(0);
+  });
+
   it('still raises RED when the eyes really stay shut', () => {
     const sleeping = (sec: number) => (sec < 10 ? 0.194 : 0.08);
     expect(runLive(sleeping, 20, null)).toContain('RED');

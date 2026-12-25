@@ -6,9 +6,8 @@ import { useVigil } from '../../store/VigilContext';
 const PAGES_WITH_OWN_CONTROLS = ['overview', 'alerts'];
 
 /**
- * An open RED keeps sounding after the signs go away, on every page.
- * This bar says why, and offers the same steps as the Overview: ACK stops the sound,
- * closing the incident is offered only once the current reading is GREEN.
+ * The sound stops when the signs go away, but an open RED stays on screen until someone handles it.
+ * Same steps as the Overview: ACK, and closing only once the current reading is GREEN.
  */
 export const AlarmReasonBar: React.FC = () => {
   const {
@@ -42,13 +41,13 @@ export const AlarmReasonBar: React.FC = () => {
         <OctagonAlert className="mt-0.5 h-5 w-5 shrink-0 text-red-700 dark:text-red-300" aria-hidden="true" />
         <span>
           <strong>Cảnh báo RED lúc {time} chưa đóng.</strong>{' '}
-          {isGreenNow ? 'Hiện không còn dấu hiệu mệt.' : `Hiện tại: ${alertEvaluation.level}.`}
+          {isGreenNow ? 'Hết dấu hiệu mệt nên còi đã im.' : `Hiện tại: ${alertEvaluation.level}.`}
         </span>
       </p>
       <div className="flex flex-wrap gap-2">
         {activeRedIncident.acknowledgedAt === null && (
           <button type="button" onClick={() => acknowledgeCurrentAlert()} className="vigil-btn-quiet">
-            Đã nhận, dừng còi
+            {alertEvaluation.level === 'RED' ? 'Đã nhận, dừng còi' : 'Đã nhận cảnh báo'}
           </button>
         )}
         {isGreenNow ? (

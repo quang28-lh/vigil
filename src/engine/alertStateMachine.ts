@@ -131,10 +131,14 @@ export class FatigueAlertStateMachine {
     const yellowPerclos = this.smoothedPerclos >= this.thresholds.yellowPerclosPct;
     const redPerclos = this.smoothedPerclos >= this.thresholds.redPerclosPct;
     const yawning = this.smoothedMar >= this.thresholds.marYawnThreshold;
-    const headNodding = relativePitchDrop <= this.thresholds.headNodPitchDeg;
+    // A low or high camera shifts pitch for everyone, so a real person's nod needs their own neutral pose
+    const isLive = sample.provenance === 'LIVE_PROTOTYPE';
+    const headNodding =
+      (!isLive || baseline !== null) && relativePitchDrop <= this.thresholds.headNodPitchDeg;
     const abnormalBlink =
       sample.blinkRatePerMin > 0 &&
-      (sample.blinkRatePerMin >= 26 || sample.blinkRatePerMin <= 7);
+      // People blink less when they concentrate on a screen: rare blinks are no fatigue cue on camera
+      (sample.blinkRatePerMin >= 26 || (!isLive && sample.blinkRatePerMin <= 7));
 
     if (redEyeClosure) {
       redReasons.push(

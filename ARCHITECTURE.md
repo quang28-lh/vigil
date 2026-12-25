@@ -74,6 +74,7 @@ Mọi dữ liệu trong ứng dụng đều được gắn thẻ `DataProvenance
 3. **Quy tắc hội tụ đa chỉ báo:** Không nâng lên `YELLOW` hay `RED` chỉ từ một tín hiệu đơn lẻ (ví dụ một lần ngáp thoáng qua bị lọc bỏ).
 4. **Xác nhận theo thời gian (Temporal Dwell):** Trạng thái ứng viên phải duy trì liên tục qua cửa sổ xác nhận trước khi chuyển trạng thái (giảm báo nhầm do chớp mắt hoặc liếc sổ).
 5. **Bất biến chống che giấu nguy cơ cao:** Bộ đếm cooldown chống mệt mỏi cảnh báo **chỉ áp dụng cho thông báo `YELLOW` lặp lại**, tuyệt đối **không bao giờ** trì hoãn hay ẩn tín hiệu `RED`.
+6. **Còi bám theo dấu hiệu, sự kiện bám theo người xử lý:** Còi `RED` chỉ kêu khi dấu hiệu còn hiện diện; hết dấu hiệu thì im, nhưng sự kiện vẫn mở trên màn hình đến khi có người xử lý. Mất khuôn mặt giữa lúc `RED` khi camera đang chạy: còi kêu thêm tối đa 10 giây. Dấu hiệu quay lại sau khi đã ACK thì cần ACK lại.
 
 ---
 

@@ -2,6 +2,14 @@
 
 Tất cả các mốc phát triển quan trọng của **VIGIL – Trạm trực thông minh hỗ trợ chống ngủ gật (HUST ED3280 – Nhóm 07)**.
 
+## v4.1.2 – 25/12/2026: Còi chỉ kêu khi thấy dấu hiệu mất tỉnh táo
+
+- Còi RED dừng ngay khi hết dấu hiệu. Trước đây còi lặp đến khi có người bấm nhận. RED vẫn hiện trên màn hình đến khi được đóng.
+- Mất khuôn mặt giữa lúc RED thì còi kêu thêm tối đa 10 giây rồi im, phòng khi người trực gục khỏi khung hình.
+- Tải lại trang, tắt camera hoặc mất tín hiệu không phát tiếng. Nhắc lại sau ACK chỉ phát khi dấu hiệu vẫn còn.
+- Dấu hiệu RED quay lại sau khi đã ACK thì còi kêu lại và cần ACK lại, có ghi nhật ký.
+- Bớt báo nhầm với camera thật: chưa đo tư thế riêng thì không tính gật đầu; chớp mắt ít không còn là dấu hiệu mệt; tần suất chớp mắt chỉ tính sau 30 giây; PERCLOS không tăng vọt trong 20 giây đầu; mất hình không còn bị cộng vào thời gian nhắm mắt.
+
 ## v4.1.1 – 25/12/2026: Sửa báo RED nhầm khi đang tỉnh
 
 - Khi dùng camera thật mà chưa hiệu chỉnh, ngưỡng chung EAR 0,21 khiến người có mắt mở tự nhiên khoảng 0,19 bị tính là nhắm mắt. Nay chỉ mắt khép rõ (EAR dưới 0,15) mới được tính cho đến khi có số đo riêng. Đổi lại, trước khi đo mắt, hệ thống có thể bỏ sót lúc mắt chỉ khép hờ, nên khung camera nhắc đo ngay.

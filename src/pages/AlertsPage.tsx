@@ -495,7 +495,7 @@ export const AlertsPage: React.FC = () => {
           </div>
         </dl>
         <p className="mt-4 text-sm text-[var(--vigil-text-muted)]">
-          RED luôn hiện ngay, kể cả khi đang chống lặp hoặc tắt tiếng.
+          RED luôn hiện ngay. Còi chỉ kêu khi còn dấu hiệu, còn RED ở lại đến khi có người đóng.
         </p>
       </Disclosure>
 

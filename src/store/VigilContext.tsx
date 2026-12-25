@@ -377,6 +377,9 @@ function createInitialDemoHistory(): TelemetryPoint[] {
   return points;
 }
 
+/** How long RED keeps sounding after the face drops out of a running camera */
+const RED_FACE_LOSS_GRACE_MS = 10_000;
+
 export const VigilProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   // Run safe backup & schema migration ONCE before loading persisted state (never wipes user data)
   useState(() => {
@@ -1695,9 +1698,10 @@ export const VigilProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   // Event-driven Incident Lifecycle & Web Audio WAV Dispatch (Rules #1–#8)
   // - GREEN: no alarm sound; clears YELLOW/GRAY incidents.
   // - YELLOW: one 2-pulse cluster, 20s cooldown, never preempts RED, never spams per render/sample.
-  // - RED: interrupts YELLOW/GRAY/TEST immediately, native loop=true, new incident NEVER inherits old ACK.
-  // - GRAY: one short descending cue ONLY if no higher-priority active RED/YELLOW; NEVER clears unresolved RED!
+  // - RED: interrupts YELLOW/TEST immediately, native loop=true, new incident NEVER inherits old ACK.
+  // - GRAY: shown on screen but silent (sound is only for signs seen on a person); NEVER clears unresolved RED!
   const prevAlertLevelRef = useRef<AlertLevel>(alertEvaluation.level);
+  const recoveredSinceRedRef = useRef(false);
   useEffect(() => {
     const lvl = alertEvaluation.level;
     const prevLvl = prevAlertLevelRef.current;
@@ -1732,20 +1736,39 @@ export const VigilProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         if (!isResting) {
           alarmAudioManager.triggerRed(inc.id);
         }
-      } else if (
-        prevLvl !== 'RED' &&
-        !isResting &&
-        activeRedIncidentRef.current.acknowledgedAt === null
-      ) {
-        alarmAudioManager.triggerRed(activeRedIncidentRef.current.id);
+      } else if (prevLvl !== 'RED') {
+        let open = activeRedIncidentRef.current;
+        // Signs went away and came back: the earlier ACK does not cover this new episode
+        if (open.acknowledgedAt !== null && recoveredSinceRedRef.current) {
+          addLog({
+            category: 'ALERT',
+            level: 'RED',
+            title: 'Dấu hiệu RED xuất hiện lại sau khi đã ACK',
+            detail: `Sự kiện ${open.id.slice(-6)} đã ACK lúc ${formatTimeShort(open.acknowledgedAt)}, cần xác nhận lại. ${primaryReason}`,
+            provenance: origin,
+          });
+          open = { ...open, acknowledgedAt: null };
+          commitActiveRed(open);
+          setAlertAcknowledgment(null);
+        }
+        if (!isResting && open.acknowledgedAt === null) {
+          alarmAudioManager.triggerRed(open.id);
+        }
       }
+      recoveredSinceRedRef.current = false;
       return;
     }
 
     if (lvl === 'YELLOW') {
       commitActiveGray(null);
       // Unresolved RED stays highest priority — YELLOW never clears or preempts RED
-      if (activeRedIncidentRef.current) return;
+      if (activeRedIncidentRef.current) {
+        // The open RED is silent once its signs are gone, so new signs still deserve one short cue
+        if (prevLvl === 'GREEN' && !isResting) {
+          alarmAudioManager.triggerYellow(makeId('yel_cue'));
+        }
+        return;
+      }
 
       if (!activeYellowIncidentRef.current) {
         const nowMs = Date.now();
@@ -1770,8 +1793,6 @@ export const VigilProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
     if (lvl === 'GRAY') {
       commitActiveYellow(null);
-      const hasUnresolvedRed = Boolean(activeRedIncidentRef.current);
-
       // Rule #6: If an unresolved RED exists, GRAY updates camera quality ONLY and NEVER clears RED or recovery!
       if (!activeGrayIncidentRef.current) {
         const nowMs = Date.now();
@@ -1787,14 +1808,12 @@ export const VigilProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           lastReminderAt: null,
         };
         commitActiveGray(inc);
-        if (!isResting && !hasUnresolvedRed) {
-          alarmAudioManager.triggerGray(inc.id, false);
-        }
       }
       return;
     }
 
     // GREEN: never plays alarm audio; clears YELLOW/GRAY incidents cleanly
+    recoveredSinceRedRef.current = true;
     if (activeYellowIncidentRef.current) {
       commitActiveYellow(null);
       if (!activeRedIncidentRef.current) {
@@ -1817,16 +1836,42 @@ export const VigilProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     alertEvaluation.provenance,
     alertEvaluation.reasons,
     alertEvaluation.summary,
+    addLog,
     commitActiveGray,
     commitActiveRed,
     commitActiveYellow,
     isResting,
   ]);
 
+  // The RED sound follows the person, not the open incident: it plays only while the signs are there.
+  // A head that drops out of the picture is still the same episode, so a running camera gets a short grace.
+  const [redFaceLossGrace, setRedFaceLossGrace] = useState(false);
+  const faceLostOnLiveCamera =
+    alertEvaluation.level === 'GRAY' && operationMode === 'LIVE' && cameraStatus === 'ACTIVE';
+  useEffect(() => {
+    if (alertEvaluation.level === 'RED') {
+      setRedFaceLossGrace(true);
+      return;
+    }
+    if (!faceLostOnLiveCamera) {
+      setRedFaceLossGrace(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setRedFaceLossGrace(false), RED_FACE_LOSS_GRACE_MS);
+    return () => window.clearTimeout(timer);
+  }, [alertEvaluation.level, faceLostOnLiveCamera]);
+  const redSignsPresent =
+    alertEvaluation.level === 'RED' || (faceLostOnLiveCamera && redFaceLossGrace);
+
   // Synchronize RED loop when audio is newly armed, unmuted, or operator enters rest
   // (NEVER cleaned up on route/theme changes — only stops per explicit policy!)
   useEffect(() => {
     if (isResting) {
+      alarmAudioManager.stopOperationalAlarm(false);
+      return;
+    }
+    if (activeRedIncident && !redSignsPresent) {
+      // Silence only: the incident stays open, unacknowledged and visible until someone handles it
       alarmAudioManager.stopOperationalAlarm(false);
       return;
     }
@@ -1846,14 +1891,16 @@ export const VigilProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     audioState.contextState,
     audioState.muted,
     isResting,
+    redSignsPresent,
   ]);
 
-  // Configurable unresolved-RED reminder after ACK (if redReminderIntervalSec > 0)
+  // Configurable unresolved-RED reminder after ACK, only while the signs are still there
   useEffect(() => {
     if (
       !activeRedIncident ||
       activeRedIncident.acknowledgedAt === null ||
       activeRedIncident.resolvedAt !== null ||
+      !redSignsPresent ||
       isResting ||
       settings.redReminderIntervalSec <= 0 ||
       !audioState.armed ||
@@ -1903,6 +1950,7 @@ export const VigilProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     audioState.muted,
     commitActiveRed,
     isResting,
+    redSignsPresent,
     settings.redReminderIntervalSec,
   ]);
 
